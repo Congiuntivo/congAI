@@ -5,9 +5,9 @@ Claude updates this file at every stop. A new session reads it first.
 ## Now
 
 - Milestone 7 in progress on branch `m7-value-model` (from `main` at `m6-accepted`).
-- Slice 4 done: self-play labelling CLI. `conga-ai::dataset` with `Sample { encoding: [f32; 261], label: f32 }`, binary format (8-byte magic `CONGADS1` + LE u32 encoding_version + LE u32 input_size + LE u64 num_samples + rows of 261+1 f32 LE). `generate(matches_each, seed)` runs paired-deal self-play of `score-aware` vs `score-aware` plus `clean-split-close` vs `clean-split-close` and labels every Draw/Discard decision with `committed_table().lookup(hand_end_own, hand_end_opp)` (seat-relative). Rayon-parallel across (agent, match) pairs (D43 precedent). Showdown decisions excluded. `write_binary` / `read_binary` round-trip tested. `rayon = { workspace = true }` added to `conga-ai/Cargo.toml` — design-doc has always listed `rayon` on `conga-ai` (`docs/design.md:311`), so no workspace-table change. `conga-cli self-play-batch --matches-each N --seed S --out path` wired. 6 inline tests. Three CLAUDE.md checks green (372 passed total, 11 ignored).
-- CLI smoke (release, 12 cores): `--matches-each 2 --seed 1` ⇒ 8 matches, 5116 samples, 5.1 MiB, 0.7 s (7451 samples/sec). Linear extrapolation to `--matches-each 2000`: ~5.1 M samples / ~5.1 GB / ~11 min — flagged for slice 5 (dataset size may need to shrink, see Open questions).
-- Open slice: slice 5 (Python training pipeline + committed `value_model_v1.json`, D51, D57).
+- Slice 5 landed WITH A KNOWN GATE-1 MISS; full write-up at `docs/experiments/m7/slice5_result.md`. Deliverables: `training/` uv-managed Python package (torch 2.15.0 CPU, Python 3.13 pinned, `[tool.uv.sources]` to the PyTorch CPU index), `train_value_model.py` with `torch.set_num_threads(1)` + pinned seeds, `training/README.md`. Dataset regenerated from `greedy` self-play only (D54 was score-aware + clean-split-close; swapped to just `greedy` so labels are commensurate with greedy-leaf rollout — details in the experiment page): 268 808 samples / 268.7 MiB from `matches_each=400 seed=42`, not committed. Committed weights: `crates/conga-ai/assets/value_model_v1.json`, 1.6 MiB, trained 20 epochs / 42.6 s, val MSE 0.0076, val Pearson 0.952. Rust: `ValueModel::committed_v1()` loader (OnceLock + `fs::read_to_string`), `BaselineAgent::ValueSearch` dispatcher swapped from `toy_proxy` to `committed_v1`, new `BaselineAgent::ValueSearchToy` + `--ai value-search-toy` kept for A/B. Three new committed-v1 tests. Also: saved the pareto-dominant tooling rule to user CLAUDE.md and auto-memory (triggered by uv). Three CLAUDE.md checks green (375 passed, 11 ignored).
+- **Gate 1 miss**: at K=50, D=3 — `value-search` 10/10 vs random but 0/10 vs greedy, 0/20 vs rule-based. `search` (greedy leaf) 0/10 vs rule-based too, and `value-search-toy` 1/10. **The failure is not model-fit; it's D37's strategy fusion resurfacing.** Writeup at `docs/experiments/m7/slice5_result.md` lays out paths forward; Simone's call before slice 6.
+- Open slice: slice 5 partial — awaiting Simone's design call on how to close gate 1. Candidates: (2) policy + value head, (3) end-of-match outcome labels, (4) ISMCTS, or (5) ship m7 as scaffolding with no exit clearance.
 - Last accepted tag: `m6-accepted`
 
 ## Done
@@ -23,11 +23,7 @@ Claude updates this file at every stop. A new session reads it first.
 
 ## Open questions for Simone
 
-- Slice-5 training dataset size. Slice-4 smoke measured ~640 samples/match × 8 matches / 0.7s on 12 cores. The plan's "2000 matches_each" would emit ~5.1 M samples / ~5.1 GB. Three options:
-  - Shrink to `matches_each = 200` (~500 k samples / ~520 MB) — recommended, fits comfortably in RAM for CPU training.
-  - Keep 2000 and page through the file in Python with `np.memmap`.
-  - Subsample (e.g. keep 1 in N decisions) during generation.
-  To settle before slice 5 starts.
+- **How to close m7 gate 1.** Slice 5 shipped a well-trained model (val corr 0.952) but `search+value` still loses 0/20 to rule-based because PIMC+greedy-rollout+value-leaf's argmax is dominated by noise (`docs/experiments/m7/slice5_result.md` has the full diagnostic). Paths forward: (2) add an action-probability policy head trained from the same data, (3) retrain with end-of-match 0/1 labels instead of hand-end-equity bootstraps, (4) replace flat PIMC with ISMCTS, (5) ship m7 as scaffolding with no exit clearance and reopen in m8. Recommend (2) or (3).
 
 ## Deviations from the design doc
 
@@ -42,5 +38,4 @@ Claude updates this file at every stop. A new session reads it first.
 
 ## Next
 
-- Milestone 7 slice 5: Python training pipeline + committed weights. `training/requirements.txt` (torch + numpy pinned), `training/train_value_model.py` reading the slice-4 binary file (skip 24-byte header + `np.fromfile(..., dtype=np.float32).reshape(-1, 262)`), splitting 80/20 by match to avoid leakage, training the 261→128→128→1 MLP with Adam MSE, `torch.set_num_threads(1)` + pinned seeds, exporting `crates/conga-ai/assets/value_model_v1.json` in the slice-2 schema. `training/README.md` with the full pipeline. `ValueModel::committed_v1()` loader + swap `BaselineAgent::ValueSearch` dispatcher off `toy_proxy`. (D51, D57)
-- Then slice 6: exit regression + milestone wrap.
+- Awaiting Simone's design call on the slice-5 gate-1 miss (see Open questions above and `docs/experiments/m7/slice5_result.md`). Slice 6 cannot ship an exit regression until gate 1 is reachable.

@@ -188,15 +188,35 @@ impl From<serde_json::Error> for ValueModelError {
     }
 }
 
+/// Path to the committed slice-5 weights, resolved at compile time.
+/// `include_str!` would bake the file into the binary and force a
+/// recompile on every retrain; the m5 equity-table precedent (D44)
+/// is to read at runtime via `OnceLock`.
+pub const COMMITTED_V1_ASSET_PATH: &str =
+    concat!(env!("CARGO_MANIFEST_DIR"), "/assets/value_model_v1.json");
+
+/// The trained slice-5 value model, parsed and validated at first
+/// access. Panics if the committed file is missing or malformed —
+/// treated as a build invariant, same pattern as
+/// [`crate::equity::committed_table`].
+pub fn committed_v1() -> &'static ValueModel {
+    use std::sync::OnceLock;
+    static MODEL: OnceLock<ValueModel> = OnceLock::new();
+    MODEL.get_or_init(|| {
+        ValueModel::load_file(std::path::Path::new(COMMITTED_V1_ASSET_PATH))
+            .expect("committed value_model_v1.json must load")
+    })
+}
+
 /// Hand-coded toy model used by slice 3 to wire the rollout-leaf
-/// integration before training lands in slice 5. Single linear layer
-/// 261 → 1 with a sigmoid head, weights zero except for the own-score
-/// slot (`OFF_SCORES + 0`, penalised) and the opponent-score slot
+/// integration before training lands. Single linear layer 261 → 1 with
+/// a sigmoid head, weights zero except for the own-score slot
+/// (`OFF_SCORES + 0`, penalised) and the opponent-score slot
 /// (`OFF_SCORES + 1`, rewarded). The output approximates
-/// `sigmoid(4 * (opp_score - own_score) / 100)` — higher own score
-/// (closer to elimination) lowers equity. Not committed as a JSON
-/// asset; regenerated from constants each call. `BaselineAgent::ValueSearch`
-/// uses this until slice 5 swaps it for the trained `committed_v1()`.
+/// `sigmoid(4 * (opp_score - own_score) / 100)`. Not committed as a
+/// JSON asset; regenerated from constants each call. Retained for
+/// tests that want a known-shape value model without touching the
+/// committed file.
 pub fn toy_proxy() -> ValueModel {
     const OFF_SCORES: usize = 120;
     let mut row = vec![0.0f32; ENCODING_SIZE];
@@ -605,6 +625,54 @@ mod tests {
         assert_eq!(
             serde_json::to_string(&Activation::Linear).unwrap(),
             "\"linear\""
+        );
+    }
+
+    #[test]
+    fn committed_v1_loads_and_matches_schema() {
+        let model = committed_v1();
+        assert_eq!(model.schema_version, SCHEMA_VERSION);
+        assert_eq!(model.encoding_version, ENCODING_VERSION);
+        assert_eq!(model.input_size, ENCODING_SIZE);
+        assert_eq!(model.layers.len(), 3);
+        assert_eq!(model.layers[0].out_size, 128);
+        assert_eq!(model.layers[1].out_size, 128);
+        assert_eq!(model.layers[2].out_size, 1);
+        assert_eq!(model.layers[0].activation, Activation::Relu);
+        assert_eq!(model.layers[1].activation, Activation::Relu);
+        assert_eq!(model.layers[2].activation, Activation::Sigmoid);
+    }
+
+    #[test]
+    fn committed_v1_forward_returns_finite_probability() {
+        let model = committed_v1();
+        let x = vec![0.0f32; ENCODING_SIZE];
+        let v = model.forward(&x);
+        assert!(
+            v.is_finite() && (0.0..=1.0).contains(&v),
+            "forward on zero vector must return a finite equity in [0, 1], got {v}"
+        );
+    }
+
+    #[test]
+    fn committed_v1_rejects_elimination_states() {
+        // Encode-space slot 120 is own-score ÷ 100. Setting it to 1.01
+        // (own at ~101 ⇒ eliminated) should push the predicted equity
+        // well below 0.5. This is a loose sanity check — the model was
+        // trained on pre-elimination states, so we only assert the
+        // directional response.
+        let model = committed_v1();
+        let mut x = vec![0.0f32; ENCODING_SIZE];
+        x[120] = 1.01; // own score ~101: eliminated
+        let own_elim = model.forward(&x);
+
+        let mut x = vec![0.0f32; ENCODING_SIZE];
+        x[121] = 1.01; // opp score ~101: opp eliminated ⇒ we win
+        let opp_elim = model.forward(&x);
+
+        assert!(
+            opp_elim > own_elim,
+            "expected opp-eliminated equity ({opp_elim}) > own-eliminated equity ({own_elim})",
         );
     }
 

@@ -136,9 +136,18 @@ pub fn read_binary(path: &Path) -> io::Result<Vec<Sample>> {
 }
 
 /// Agent names driving paired self-play. Each (name, name) pair plays
-/// against itself; samples are gathered from both seats. Adding a new
-/// name here expands the training distribution.
-pub const SELF_PLAY_AGENTS: &[&str] = &["score-aware", "clean-split-close"];
+/// against itself; samples are gathered from both seats.
+///
+/// `greedy` is the only entry: the committed equity table is itself
+/// computed from greedy-vs-greedy matches (D40), so a greedy-sampled
+/// dataset labelled with that table produces a model whose predictions
+/// are commensurate with both `committed_table().lookup(..)` at terminal
+/// and the greedy-driven rollout in-between. Mixing in score-aware /
+/// clean-split-close labels biased the first slice-5 model toward
+/// over-estimating mid-hand equity (the labels baked in a stronger
+/// continuation policy than the search's rollout actually uses), which
+/// made the agent refuse to close and lose 0/20 to rule-based.
+pub const SELF_PLAY_AGENTS: &[&str] = &["greedy"];
 
 /// Play paired-deal self-play of every agent in [`SELF_PLAY_AGENTS`]
 /// against itself and return every labelled Draw/Discard decision.

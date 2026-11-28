@@ -20,7 +20,7 @@ use crate::random::RandomPlayer;
 use crate::rule_based::RuleBasedPlayer;
 use crate::score_aware::{DEFAULT_SCORE_AWARE_SAMPLES, ScoreAwarePlayer};
 use crate::search::{LeafEvaluator, SearchPlayer};
-use crate::value_model::toy_proxy;
+use crate::value_model::{committed_v1, toy_proxy};
 use std::sync::Arc;
 
 /// Final state of one head-to-head match.
@@ -282,10 +282,20 @@ impl BaselineAgent {
                     CleanSplitCloseWrapper::new(RuleBasedPlayer::new(), k, seed),
                 )))
             }
-            "value-search" => Some(BaselineAgent::ValueSearch(Box::new(
-                SearchPlayer::new(samples, seed)
-                    .with_leaf_evaluator(LeafEvaluator::ValueModel(Arc::new(toy_proxy()))),
-            ))),
+            "value-search" => {
+                let model = Arc::new(committed_v1().clone());
+                Some(BaselineAgent::ValueSearch(Box::new(
+                    SearchPlayer::new(samples, seed)
+                        .with_leaf_evaluator(LeafEvaluator::ValueModel(model)),
+                )))
+            }
+            "value-search-toy" => {
+                let model = Arc::new(toy_proxy());
+                Some(BaselineAgent::ValueSearch(Box::new(
+                    SearchPlayer::new(samples, seed)
+                        .with_leaf_evaluator(LeafEvaluator::ValueModel(model)),
+                )))
+            }
             _ => None,
         }
     }
@@ -299,6 +309,7 @@ impl BaselineAgent {
             "score-aware",
             "clean-split-close",
             "value-search",
+            "value-search-toy",
         ]
     }
 }
