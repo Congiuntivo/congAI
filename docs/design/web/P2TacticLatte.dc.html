@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>conga/ — P2 tactic: Clean-split close (Latte)</title>
+<script src="./_runtime/react.js"></script>
+<script src="./_runtime/react-dom.js"></script>
+<script src="./_runtime/support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:ital,wght@0,400;0,500;0,700;1,400&amp;display=swap">
+<style>
+body{margin:0}
+.cg{--base:#303446;--mantle:#292c3c;--crust:#232634;--text:#c6d0f5;--sub:#a5adce;--ov:#737994;--blue:#8caaee;--peach:#ef9f76;--green:#a6d189;--red:#e78284}
+.cg.t-latte{--base:#eff1f5;--mantle:#e6e9ef;--crust:#dce0e8;--text:#4c4f69;--sub:#6c6f85;--ov:#9ca0b0;--blue:#1e66f5;--peach:#fe640b;--green:#40a02b;--red:#d20f39}
+.cg,.cg *{box-sizing:border-box}
+.cg ::selection{background:var(--blue);color:var(--base)}
+.cg a:focus-visible,.cg button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.mono{font-family:"JetBrains Mono",ui-monospace,monospace}
+.ln{color:var(--text);text-decoration:underline;text-decoration-color:var(--blue);text-decoration-thickness:2px;text-underline-offset:2px}
+.ln:hover{color:var(--blue)}
+.win{display:inline-flex;align-items:center;height:44px;padding:0 12px;color:var(--sub);text-decoration:none}
+.win:hover{color:var(--text);background:var(--mantle)}
+.win.on{color:var(--blue);background:var(--mantle)}
+.sbt{display:inline-flex;align-items:center;gap:8px;height:44px;padding:0 14px;border:0;background:transparent;color:var(--sub);font:500 13px/1 "JetBrains Mono",monospace;cursor:pointer}
+.sbt:hover{color:var(--blue);background:var(--mantle)}
+.kw{color:var(--blue)}
+.fn{color:var(--text);font-weight:700}
+.ty{color:var(--peach)}
+.cm{color:var(--sub);font-style:italic}
+.dim{color:var(--sub)}
+.rule{color:var(--ov)}
+@media (max-width:900px){.span{grid-column:1 / -1 !important}}
+@media (max-width:640px){.sb{flex-wrap:wrap}.sb-r{width:100%;justify-content:flex-end}}
+</style>
+</helmet>
+<div class="cg {{themeClass}}" style="min-height: 100vh; display: flex; flex-direction: column; background: var(--base); color: var(--text); font-family: Inter, system-ui, sans-serif; font-size: 16px; line-height: 1.6">
+<main style="flex: 1 0 auto; width: 100%; max-width: 1280px; margin: 0 auto; padding: 32px 20px 32px; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 28px 20px; align-content: start">
+<header class="span" style="grid-column: span 12; position: relative; border: 1px solid var(--blue); border-radius: 4px; padding: 28px 24px 20px; display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; flex-wrap: wrap">
+<span class="mono" style="position: absolute; top: -11px; left: 14px; padding: 0 8px; background: var(--base); font-size: 13px; font-weight: 500; line-height: 20px; color: var(--blue)">2:tactics — clean-split-close</span>
+<h1 style="margin: 0; font-size: 40px; font-weight: 700; letter-spacing: 0.01em; line-height: 1.15; color: var(--blue)">Clean-split close</h1>
+<p class="mono" style="margin: 0; display: flex; align-items: stretch; font-size: 13px; border: 1px solid var(--ov); border-radius: 4px">
+<span style="padding: 6px 12px; color: var(--sub)">2026-11-28</span>
+<span style="padding: 6px 12px; border-left: 1px solid var(--ov); display: inline-flex; align-items: center; gap: 6px"><span aria-hidden="true" style="width: 8px; height: 8px; border-radius: 50%; background: var(--green)"></span>validated</span>
+<a href="#" class="ln" style="padding: 6px 12px; border-left: 1px solid var(--ov)">m6</a>
+</p>
+</header>
+<section class="span" style="grid-column: span 6; position: relative; border: 1px solid var(--ov); border-radius: 4px; padding: 30px 24px 22px">
+<h2 class="mono" style="position: absolute; top: -11px; left: 14px; margin: 0; padding: 0 8px; background: var(--base); font-size: 13px; font-weight: 500; line-height: 20px; color: var(--text)">Idea</h2>
+<p style="margin: 0">When you have the option to close, prefer a close that leaves the remaining hand as two perfect melds. The “clean split” triggers the <span class="mono" style="font-size: 14px; padding: 1px 6px; background: var(--mantle); border-radius: 4px">−10</span> bonus at showdown.</p>
+</section>
+<section class="span" style="grid-column: span 6; position: relative; border: 1px solid var(--ov); border-radius: 4px; padding: 30px 24px 22px">
+<h2 class="mono" style="position: absolute; top: -11px; left: 14px; margin: 0; padding: 0 8px; background: var(--base); font-size: 13px; font-weight: 500; line-height: 20px; color: var(--text)">Why it works</h2>
+<p style="margin: 0">Conga rewards a terminal state where the closer has used every card. Closing early with a dirty hand costs points even on a win. The picker searches only among legal Close actions against a shared belief sample, so variance cancels in the relative comparison.</p>
+</section>
+<section class="span" style="grid-column: span 12; position: relative; border: 1px solid var(--ov); border-radius: 4px; padding: 30px 24px 22px; display: flex; gap: 28px; align-items: flex-end; flex-wrap: wrap">
+<h2 class="mono" style="position: absolute; top: -11px; left: 14px; margin: 0; padding: 0 8px; background: var(--base); font-size: 13px; font-weight: 500; line-height: 20px; color: var(--text)">Validation</h2>
+<pre class="mono" style="flex: 0 1 auto; min-width: 0; max-width: 100%; margin: 0; padding: 12px 16px; background: var(--mantle); border-radius: 4px; font-size: 15px; line-height: 1.6; color: var(--text); overflow-x: auto; white-space: pre"><sc-for list="{{table}}" as="l" hint-placeholder-count="5"><div><sc-for list="{{l.segs}}" as="s"><span class="{{s.c}}">{{s.t}}</span></sc-for></div></sc-for></pre>
+<p style="flex: 1 1 260px; margin: 0; padding-bottom: 12px; color: var(--sub)">Clean-split captures essentially all of the score-aware agent’s edge. See m6 in the <a href="#" class="ln">research log</a>.</p>
+</section>
+<section class="span" style="grid-column: span 5; position: relative; border: 1px solid var(--ov); border-radius: 4px; padding: 30px 24px 22px">
+<h2 class="mono" style="position: absolute; top: -11px; left: 14px; margin: 0; padding: 0 8px; background: var(--base); font-size: 13px; font-weight: 500; line-height: 20px; color: var(--text)">When it fires</h2>
+<ul style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 10px">
+<li style="display: flex; gap: 12px"><span class="mono" aria-hidden="true" style="color: var(--blue)">[1]</span><span>You have a legal Close action available.</span></li>
+<li style="display: flex; gap: 12px"><span class="mono" aria-hidden="true" style="color: var(--blue)">[2]</span><span>At least one close-card leaves two melds and no loose card.</span></li>
+<li style="display: flex; gap: 12px"><span class="mono" aria-hidden="true" style="color: var(--blue)">[3]</span><span>You are not so far behind that cheap wins no longer matter.</span></li>
+</ul>
+</section>
+<section class="span" style="grid-column: span 7; position: relative; border: 1px solid var(--ov); border-radius: 4px; padding: 30px 24px 22px">
+<h2 class="mono" style="position: absolute; top: -11px; left: 14px; margin: 0; padding: 0 8px; background: var(--base); font-size: 13px; font-weight: 500; line-height: 20px; color: var(--text)">Rust signature</h2>
+<pre class="mono" style="margin: 0; padding: 12px 16px; background: var(--mantle); border-radius: 4px; font-size: 15px; line-height: 1.6; color: var(--text); overflow-x: auto; white-space: pre"><sc-for list="{{code}}" as="l" hint-placeholder-count="6"><div><sc-for list="{{l.segs}}" as="s"><span class="{{s.c}}">{{s.t}}</span></sc-for></div></sc-for></pre>
+</section>
+<nav class="span mono" aria-label="Pagination" style="grid-column: span 12; display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; font-size: 14px">
+<a href="#" class="ln" style="line-height: 44px">← Tactics index</a>
+<a href="#" class="ln" style="line-height: 44px">Research log →</a>
+</nav>
+</main>
+<footer class="sb mono" style="position: sticky; bottom: 0; display: flex; align-items: stretch; justify-content: space-between; background: var(--crust); font-size: 13px; border-top: 1px solid var(--ov)">
+<nav aria-label="Sections" style="display: flex; align-items: stretch; flex-wrap: wrap">
+<a href="P2HomeLatte.dc.html" style="display: inline-flex; align-items: center; height: 44px; padding: 0 16px; background: var(--blue); color: var(--base); font-weight: 700; text-decoration: none">conga/</a>
+<a class="win" href="#"><span style="color: var(--ov); margin-right: 4px">1</span>Play</a>
+<a class="win on" href="#" aria-current="page"><span style="color: var(--ov); margin-right: 4px">2</span>Tactics*</a>
+<a class="win" href="#"><span style="color: var(--ov); margin-right: 4px">3</span>Research</a>
+<a class="win" href="#"><span style="color: var(--ov); margin-right: 4px">4</span>GitHub</a>
+</nav>
+<div class="sb-r" style="display: flex; align-items: stretch">
+<span style="display: inline-flex; align-items: center; padding: 0 14px; color: var(--sub)">~/tactics/clean-split-close</span>
+<button type="button" class="sbt" onClick="{{toggle}}" aria-label="{{toggleLabel}}"><svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"></circle><path d="M8 1.75a6.25 6.25 0 0 1 0 12.5z" fill="currentColor"></path></svg><span>{{themeName}}</span></button>
+</div>
+</footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["frappe","latte"],"default":"latte"},"$preview":{"width":1280,"height":1250}}'>
+class Component extends DCLogic {
+  componentDidMount() {
+    if (/*PINNED*/true) return;
+    try {
+      const t = window.localStorage.getItem('conga-theme');
+      if (t === 'frappe' || t === 'latte') this.setState({ theme: t });
+    } catch (e) {}
+  }
+  componentDidUpdate(prev) {
+    if (this.props.theme && prev.theme !== this.props.theme) this.setState({ theme: this.props.theme });
+  }
+  lines(rows) {
+    return rows.map((row) => ({ segs: row.map((p) => ({ t: p[0], c: p[1] })) }));
+  }
+  renderVals() {
+    const st = this.state || {};
+    const theme = st.theme || this.props.theme || /*THEME*/'latte';
+    const table = this.lines([
+      [['agent          vs rule-based          Wilson 95% CI', 'dim']],
+      [['───────────────────────────────────────────────────', 'rule']],
+      [['rule-based     50.0%                  [47.9, 52.1]   ', ''], ['baseline', 'dim']],
+      [['clean-split    57.3%                  [54.2, 60.3]', '']],
+      [['score-aware    57.9%                  [55.7, 60.1]', '']]
+    ]);
+    const code = this.lines([
+      [['pub fn ', 'kw'], ['choose_close', 'fn'], ['(', '']],
+      [['    obs: &', ''], ['Observation', 'ty'], [',', '']],
+      [['    belief: &', ''], ['BeliefSample', 'ty'], [',', '']],
+      [[') -> ', ''], ['Option', 'ty'], ['<', ''], ['Card', 'ty'], ['> {', '']],
+      [['    // picks the close-card that maximises clean-split probability', 'cm']],
+      [['}', '']]
+    ]);
+    return {
+      themeClass: 't-' + theme,
+      themeName: theme === 'frappe' ? 'frappé' : 'latte',
+      toggleLabel: theme === 'frappe' ? 'Switch to Latte (light) theme' : 'Switch to Frappé (dark) theme',
+      toggle: () => {
+        const cur = (this.state && this.state.theme) || theme;
+        const next = cur === 'frappe' ? 'latte' : 'frappe';
+        this.setState({ theme: next });
+        try { window.localStorage.setItem('conga-theme', next); } catch (e) {}
+      },
+      table: table,
+      code: code
+    };
+  }
+}
+</script>
+</body>
+</html>
