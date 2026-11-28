@@ -234,7 +234,7 @@ impl SearchPlayer {
                 let leaf_obs = self.rules.observe(&state, own_seat);
                 let belief = self.belief.as_ref().expect("belief initialised");
                 let x = encoding::encode(&leaf_obs, belief);
-                let v = model.forward(&x) as f64;
+                let v = model.forward_scalar(&x) as f64;
                 self.neural_evals += 1;
                 return v;
             }

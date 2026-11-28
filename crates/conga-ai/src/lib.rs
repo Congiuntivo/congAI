@@ -6,6 +6,7 @@
 //! m4. m5 adds the 2-player match equity table (D39-D42) and will
 //! layer a score-aware agent on top of it.
 
+pub mod action_encoding;
 pub mod belief;
 pub mod candidates;
 pub mod close_helpers;
@@ -19,6 +20,7 @@ pub mod eval;
 pub mod features;
 pub mod greedy;
 pub mod player;
+pub mod policy;
 pub mod random;
 pub mod rule_based;
 pub mod score_aware;

@@ -1,13 +1,25 @@
-//! Self-play labelling for the value model (D54).
+//! Self-play labelling for the policy head (D54, revised slice 5c).
 //!
 //! `generate(matches_each, seed)` plays paired-deal self-play of the
 //! current ladder top (`score-aware` vs `score-aware` and
 //! `clean-split-close` vs `clean-split-close`), encodes every
 //! `Phase::Draw` or `Phase::Discard` decision via `encoding::encode`
-//! and labels it with the committed equity-table lookup at the
-//! hand-end scores (seat-relative to the acting player). Showdown
-//! decisions are excluded — they aren't the training distribution the
-//! rollout-leaf value model will see at search time (D54).
+//! and labels it with the **acting agent's chosen action class**
+//! (`action_encoding::action_class`). The trained network is a policy
+//! clone: at inference, softmax masked by legal actions, argmax over
+//! legal classes.
+//!
+//! Earlier slice-5 attempts used a value head (hand-end equity, then
+//! match outcome) — both lost 0/20 to rule-based because
+//! PIMC+value-leaf cannot overcome D37's strategy fusion. A direct
+//! policy clone of the ladder-top agents sidesteps the search problem
+//! entirely: if the clone matches score-aware's strength, gate 1
+//! (beat rule-based, D42) and gate 2 (equal strength at lower cost
+//! per decision — no belief sampling or equity lookups in the policy
+//! forward) both fall out. See `docs/experiments/m7/slice5_result.md`.
+//!
+//! Showdown decisions are excluded — the policy is used at search /
+//! play time only in Draw and Discard phases.
 //!
 //! The binary dataset format:
 //!
@@ -34,9 +46,9 @@ use rand_chacha::ChaCha8Rng;
 use rand_core::SeedableRng;
 use rayon::prelude::*;
 
+use crate::action_encoding::action_class;
 use crate::belief::BeliefTracker;
 use crate::encoding::{ENCODING_SIZE, ENCODING_VERSION, encode};
-use crate::equity::committed_table;
 use crate::eval::BaselineAgent;
 use crate::player::Player;
 
@@ -51,8 +63,10 @@ pub const ROW_BYTES: usize = (ENCODING_SIZE + 1) * 4;
 /// Byte size of the fixed header before the rows.
 pub const HEADER_BYTES: usize = 8 + 4 + 4 + 8;
 
-/// One labelled training example: an encoded observation plus its
-/// hand-end equity label.
+/// One labelled training example: an encoded observation plus the
+/// acting agent's chosen action class (stored as `f32` so the binary
+/// row stays homogeneous; the trainer casts it back to an integer
+/// class index before computing the cross-entropy loss).
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Sample {
     pub encoding: [f32; ENCODING_SIZE],
@@ -136,18 +150,12 @@ pub fn read_binary(path: &Path) -> io::Result<Vec<Sample>> {
 }
 
 /// Agent names driving paired self-play. Each (name, name) pair plays
-/// against itself; samples are gathered from both seats.
-///
-/// `greedy` is the only entry: the committed equity table is itself
-/// computed from greedy-vs-greedy matches (D40), so a greedy-sampled
-/// dataset labelled with that table produces a model whose predictions
-/// are commensurate with both `committed_table().lookup(..)` at terminal
-/// and the greedy-driven rollout in-between. Mixing in score-aware /
-/// clean-split-close labels biased the first slice-5 model toward
-/// over-estimating mid-hand equity (the labels baked in a stronger
-/// continuation policy than the search's rollout actually uses), which
-/// made the agent refuse to close and lose 0/20 to rule-based.
-pub const SELF_PLAY_AGENTS: &[&str] = &["greedy"];
+/// against itself; samples are gathered from both seats. Under the
+/// slice-5c action-class labels the training target is literally
+/// "the chosen action," so we use the strongest paired-deal agents
+/// available: the m5 score-aware agent and the m6 clean-split-close
+/// wrapper.
+pub const SELF_PLAY_AGENTS: &[&str] = &["score-aware", "clean-split-close"];
 
 /// Play paired-deal self-play of every agent in [`SELF_PLAY_AGENTS`]
 /// against itself and return every labelled Draw/Discard decision.
@@ -209,23 +217,15 @@ fn generate_match(
     let mut match_state = MatchState::new(2, starting_dealer);
     let mut chance = RandomChance::new(ChaCha8Rng::seed_from_u64(seed));
 
-    let mut hand_samples: Vec<([f32; ENCODING_SIZE], Seat)> = Vec::new();
-    let mut final_samples: Vec<Sample> = Vec::new();
+    let mut samples: Vec<Sample> = Vec::new();
     let mut legal_buf: Vec<Action> = Vec::new();
     let mut events_buf: Vec<Event> = Vec::new();
 
     while !match_state.is_finished() {
         let mut state = rules.new_hand(&match_state.scores, match_state.dealer, &mut chance);
-        hand_samples.clear();
 
         loop {
             if let Some(result) = rules.hand_result(&state) {
-                finalize_hand_samples(
-                    &mut hand_samples,
-                    &match_state.scores,
-                    &result,
-                    &mut final_samples,
-                );
                 match_state.finish_hand(rules, &result);
                 deliver_hand_ended(&mut a, &mut b, &mut tracker0, &mut tracker1, &result);
                 break;
@@ -242,21 +242,29 @@ fn generate_match(
             legal_buf.clear();
             rules.legal_actions(&state, &mut legal_buf);
 
-            if matches!(obs.phase, Phase::Draw | Phase::Discard) {
+            let encoded = if matches!(obs.phase, Phase::Draw | Phase::Discard) {
                 let tracker = if current.index() == 0 {
                     &tracker0
                 } else {
                     &tracker1
                 };
-                let enc = encode(&obs, tracker);
-                hand_samples.push((enc, current));
-            }
+                Some(encode(&obs, tracker))
+            } else {
+                None
+            };
 
             let action = match current.index() {
                 0 => a.act(&obs, &legal_buf),
                 1 => b.act(&obs, &legal_buf),
                 _ => unreachable!("dataset generator only supports 2 seats"),
             };
+
+            if let Some(encoding) = encoded {
+                samples.push(Sample {
+                    encoding,
+                    label: action_class(&action) as f32,
+                });
+            }
 
             events_buf.clear();
             rules.apply(&mut state, action, &mut chance, &mut events_buf);
@@ -270,24 +278,7 @@ fn generate_match(
     }
 
     debug_assert!(matches!(match_state.status, MatchStatus::Winner(_)));
-    final_samples
-}
-
-fn finalize_hand_samples(
-    hand_samples: &mut Vec<([f32; ENCODING_SIZE], Seat)>,
-    pre_hand_scores: &[i32],
-    result: &HandResult,
-    out: &mut Vec<Sample>,
-) {
-    let table = committed_table();
-    for (encoding, seat) in hand_samples.drain(..) {
-        let s = seat.index() as usize;
-        let other = 1 - s;
-        let own_total = pre_hand_scores[s] + result.points[s];
-        let opp_total = pre_hand_scores[other] + result.points[other];
-        let label = table.lookup(own_total, opp_total);
-        out.push(Sample { encoding, label });
-    }
+    samples
 }
 
 fn deliver_hand_ended(
@@ -356,19 +347,40 @@ mod tests {
     }
 
     #[test]
-    fn generate_smoke_is_nonempty_with_finite_labels() {
+    fn generate_smoke_is_nonempty_with_finite_encoding() {
         let samples = generate(1, 0);
         assert!(!samples.is_empty(), "generate(1, 0) must produce samples");
         for s in &samples {
-            assert!(
-                s.label.is_finite() && (0.0..=1.0).contains(&s.label),
-                "label {} is not a valid equity",
-                s.label
-            );
+            assert!(s.label.is_finite());
             for &v in &s.encoding {
                 assert!(v.is_finite(), "encoding slot not finite: {v}");
             }
         }
+    }
+
+    #[test]
+    fn generate_labels_are_action_classes() {
+        use crate::action_encoding::NUM_ACTION_CLASSES;
+        let samples = generate(2, 3);
+        assert!(!samples.is_empty());
+        for s in &samples {
+            let class = s.label as usize;
+            assert!(
+                (s.label - class as f32).abs() < 1e-6,
+                "label must be an exact integer class, got {}",
+                s.label,
+            );
+            assert!(
+                class < NUM_ACTION_CLASSES,
+                "label {class} out of range 0..{NUM_ACTION_CLASSES}",
+            );
+        }
+        let distinct: std::collections::HashSet<usize> =
+            samples.iter().map(|s| s.label as usize).collect();
+        assert!(
+            distinct.len() > 1,
+            "expected several action classes present"
+        );
     }
 
     #[test]

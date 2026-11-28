@@ -16,11 +16,12 @@ use rand_core::SeedableRng;
 use crate::candidates::{CleanSplitCloseWrapper, DEFAULT_CLEAN_SPLIT_SAMPLES};
 use crate::greedy::GreedyPlayer;
 use crate::player::Player;
+use crate::policy::PolicyPlayer;
 use crate::random::RandomPlayer;
 use crate::rule_based::RuleBasedPlayer;
 use crate::score_aware::{DEFAULT_SCORE_AWARE_SAMPLES, ScoreAwarePlayer};
-use crate::search::{LeafEvaluator, SearchPlayer};
-use crate::value_model::{committed_v1, toy_proxy};
+use crate::search::SearchPlayer;
+use crate::value_model::committed_v1;
 use std::sync::Arc;
 
 /// Final state of one head-to-head match.
@@ -226,10 +227,9 @@ pub enum BaselineAgent {
     Search(Box<SearchPlayer>),
     ScoreAware(Box<ScoreAwarePlayer>),
     CleanSplitClose(Box<CleanSplitCloseWrapper<RuleBasedPlayer>>),
-    /// `SearchPlayer` with a `LeafEvaluator::ValueModel` leaf. In slice 3 the
-    /// model is the hand-coded `value_model::toy_proxy`; slice 5 swaps it
-    /// for the trained `committed_v1()`.
-    ValueSearch(Box<SearchPlayer>),
+    /// Policy clone of the ladder-top agents using the committed m7
+    /// policy model (slice 5c). One NN forward per decision, no search.
+    Policy(Box<PolicyPlayer>),
 }
 
 /// Default number of belief-sampled worlds the search expands per act
@@ -282,19 +282,9 @@ impl BaselineAgent {
                     CleanSplitCloseWrapper::new(RuleBasedPlayer::new(), k, seed),
                 )))
             }
-            "value-search" => {
+            "policy" => {
                 let model = Arc::new(committed_v1().clone());
-                Some(BaselineAgent::ValueSearch(Box::new(
-                    SearchPlayer::new(samples, seed)
-                        .with_leaf_evaluator(LeafEvaluator::ValueModel(model)),
-                )))
-            }
-            "value-search-toy" => {
-                let model = Arc::new(toy_proxy());
-                Some(BaselineAgent::ValueSearch(Box::new(
-                    SearchPlayer::new(samples, seed)
-                        .with_leaf_evaluator(LeafEvaluator::ValueModel(model)),
-                )))
+                Some(BaselineAgent::Policy(Box::new(PolicyPlayer::new(model))))
             }
             _ => None,
         }
@@ -308,8 +298,7 @@ impl BaselineAgent {
             "search",
             "score-aware",
             "clean-split-close",
-            "value-search",
-            "value-search-toy",
+            "policy",
         ]
     }
 }
@@ -323,7 +312,7 @@ impl Player for BaselineAgent {
             BaselineAgent::Search(p) => p.act(obs, legal),
             BaselineAgent::ScoreAware(p) => p.act(obs, legal),
             BaselineAgent::CleanSplitClose(p) => p.act(obs, legal),
-            BaselineAgent::ValueSearch(p) => p.act(obs, legal),
+            BaselineAgent::Policy(p) => p.act(obs, legal),
         }
     }
 
@@ -335,7 +324,7 @@ impl Player for BaselineAgent {
             BaselineAgent::Search(p) => p.notify(event),
             BaselineAgent::ScoreAware(p) => p.notify(event),
             BaselineAgent::CleanSplitClose(p) => p.notify(event),
-            BaselineAgent::ValueSearch(p) => p.notify(event),
+            BaselineAgent::Policy(p) => p.notify(event),
         }
     }
 }

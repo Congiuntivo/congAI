@@ -43,8 +43,8 @@ enum Command {
         /// Suit glyphs: `french` (default) uses ♣♦♥♠, `spanish` uses ✦●♡✚.
         #[arg(long, default_value = "french", value_parser = ["french", "spanish", "f", "s"])]
         suits: String,
-        /// Opponent agent: `random`, `greedy`, `rule-based`, `search`, `score-aware`, `clean-split-close` or `value-search`.
-        #[arg(long, default_value = "random", value_parser = ["random", "greedy", "rule-based", "search", "score-aware", "clean-split-close", "value-search", "value-search-toy"])]
+        /// Opponent agent: `random`, `greedy`, `rule-based`, `search`, `score-aware`, `clean-split-close` or `policy`.
+        #[arg(long, default_value = "random", value_parser = ["random", "greedy", "rule-based", "search", "score-aware", "clean-split-close", "policy"])]
         ai: String,
         /// Belief-samples per decision for the `search` agent. Ignored
         /// by the other agents.
@@ -149,11 +149,11 @@ enum Command {
     },
     /// Head-to-head evaluation of two baseline agents.
     Eval {
-        /// First agent: `random`, `greedy`, `rule-based`, `search`, `score-aware`, `clean-split-close` or `value-search`.
-        #[arg(long = "a", value_parser = ["random", "greedy", "rule-based", "search", "score-aware", "clean-split-close", "value-search", "value-search-toy"])]
+        /// First agent: `random`, `greedy`, `rule-based`, `search`, `score-aware`, `clean-split-close` or `policy`.
+        #[arg(long = "a", value_parser = ["random", "greedy", "rule-based", "search", "score-aware", "clean-split-close", "policy"])]
         agent_a: String,
         /// Second agent.
-        #[arg(long = "b", value_parser = ["random", "greedy", "rule-based", "search", "score-aware", "clean-split-close", "value-search", "value-search-toy"])]
+        #[arg(long = "b", value_parser = ["random", "greedy", "rule-based", "search", "score-aware", "clean-split-close", "policy"])]
         agent_b: String,
         /// Number of matches to play (rounded up to the nearest even
         /// number so every chance stream is run with seats swapped).

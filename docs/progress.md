@@ -4,10 +4,11 @@ Claude updates this file at every stop. A new session reads it first.
 
 ## Now
 
-- Milestone 7 in progress on branch `m7-value-model` (from `main` at `m6-accepted`).
-- Slice 5 landed WITH A KNOWN GATE-1 MISS; full write-up at `docs/experiments/m7/slice5_result.md`. Deliverables: `training/` uv-managed Python package (torch 2.15.0 CPU, Python 3.13 pinned, `[tool.uv.sources]` to the PyTorch CPU index), `train_value_model.py` with `torch.set_num_threads(1)` + pinned seeds, `training/README.md`. Dataset regenerated from `greedy` self-play only (D54 was score-aware + clean-split-close; swapped to just `greedy` so labels are commensurate with greedy-leaf rollout — details in the experiment page): 268 808 samples / 268.7 MiB from `matches_each=400 seed=42`, not committed. Committed weights: `crates/conga-ai/assets/value_model_v1.json`, 1.6 MiB, trained 20 epochs / 42.6 s, val MSE 0.0076, val Pearson 0.952. Rust: `ValueModel::committed_v1()` loader (OnceLock + `fs::read_to_string`), `BaselineAgent::ValueSearch` dispatcher swapped from `toy_proxy` to `committed_v1`, new `BaselineAgent::ValueSearchToy` + `--ai value-search-toy` kept for A/B. Three new committed-v1 tests. Also: saved the pareto-dominant tooling rule to user CLAUDE.md and auto-memory (triggered by uv). Three CLAUDE.md checks green (375 passed, 11 ignored).
-- **Gate 1 miss**: at K=50, D=3 — `value-search` 10/10 vs random but 0/10 vs greedy, 0/20 vs rule-based. `search` (greedy leaf) 0/10 vs rule-based too, and `value-search-toy` 1/10. **The failure is not model-fit; it's D37's strategy fusion resurfacing.** Writeup at `docs/experiments/m7/slice5_result.md` lays out paths forward; Simone's call before slice 6.
-- Open slice: slice 5 partial — awaiting Simone's design call on how to close gate 1. Candidates: (2) policy + value head, (3) end-of-match outcome labels, (4) ISMCTS, or (5) ship m7 as scaffolding with no exit clearance.
+- Milestone 7 scaffolding shipped on branch `m7-value-model` (from `main` at `m6-accepted`). **Gate 1 (beat rule-based) not cleared** under any of three architectures explored — full write-up at `docs/experiments/m7/slice5_result.md`. Awaiting Simone's call on how to close: (a) accept as m7's terminal state and tag, (b) extend with DAgger (~1-2 days), (c) extend with AlphaZero (~1 week+).
+- Learned-agent deliverables that landed: `training/` uv-managed pipeline with pinned torch 2.15.0 CPU + Python 3.13, `train_value_model.py` for either value regression or (shipped) policy classification, `conga-ai::action_encoding` (124-class action vocabulary), `conga-ai::policy::PolicyPlayer` (policy clone with Showdown greedy fallback), `BaselineAgent::Policy` + `--ai policy`, `ValueModel::committed_v1()` loader (now vector-output for policy; `forward` returns `Vec<f32>`, `forward_scalar` for the original scalar path). Committed weights: `crates/conga-ai/assets/value_model_v1.json` (1.9 MiB, val accuracy 92.25%).
+- Policy smoke at seed 1: 20/20 vs random (mean score -5.9), 1/20 vs rule-based, 1/20 vs greedy, 0/20 vs clean-split-close. 6-12 k decisions/sec (score-aware is ~10/sec). Fast but weak; classic imitation-learning compounding errors.
+- Also saved the pareto-dominant tooling rule to user CLAUDE.md and auto-memory (prompted by the uv pick).
+- Three CLAUDE.md checks green (378 passed, 11 ignored).
 - Last accepted tag: `m6-accepted`
 
 ## Done
@@ -23,7 +24,7 @@ Claude updates this file at every stop. A new session reads it first.
 
 ## Open questions for Simone
 
-- **How to close m7 gate 1.** Slice 5 shipped a well-trained model (val corr 0.952) but `search+value` still loses 0/20 to rule-based because PIMC+greedy-rollout+value-leaf's argmax is dominated by noise (`docs/experiments/m7/slice5_result.md` has the full diagnostic). Paths forward: (2) add an action-probability policy head trained from the same data, (3) retrain with end-of-match 0/1 labels instead of hand-end-equity bootstraps, (4) replace flat PIMC with ISMCTS, (5) ship m7 as scaffolding with no exit clearance and reopen in m8. Recommend (2) or (3).
+- **How to close m7.** Three architectures tried (value-head/equity, value-head/match-outcome, policy-clone/CE); none clears gate 1 vs rule-based. Full diagnostic at `docs/experiments/m7/slice5_result.md`. Options: (a) accept slice 5 as m7's terminal state, tag `m7-accepted` with documented exit miss, reopen gate 1 in m8; (b) extend m7 with DAgger self-correction (~1-2 days, moderate confidence); (c) extend m7 with AlphaZero-style policy+value+MCTS (~1 week+, higher confidence but much more scope).
 
 ## Deviations from the design doc
 
@@ -38,4 +39,4 @@ Claude updates this file at every stop. A new session reads it first.
 
 ## Next
 
-- Awaiting Simone's design call on the slice-5 gate-1 miss (see Open questions above and `docs/experiments/m7/slice5_result.md`). Slice 6 cannot ship an exit regression until gate 1 is reachable.
+- Awaiting Simone's design call (see Open questions above and `docs/experiments/m7/slice5_result.md`). Slice 6 cannot ship an exit regression until gate 1 is reachable.

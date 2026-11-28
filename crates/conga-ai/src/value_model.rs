@@ -258,9 +258,12 @@ impl ValueModel {
         serde_json::to_string_pretty(self)
     }
 
-    /// Forward pass. `x` must have length `input_size` (not re-checked
-    /// per call; `validate` on load guarantees the shape chain).
-    pub fn forward(&self, x: &[f32]) -> f32 {
+    /// Forward pass over all output units. `x` must have length
+    /// `input_size` (not re-checked per call; `validate` on load
+    /// guarantees the shape chain). The output vector has length equal
+    /// to the final layer's `out_size`: 1 for a scalar value head,
+    /// `NUM_ACTION_CLASSES` for the slice-5c policy head.
+    pub fn forward(&self, x: &[f32]) -> Vec<f32> {
         debug_assert_eq!(x.len(), self.input_size);
 
         let mut current: Vec<f32> = x.to_vec();
@@ -280,7 +283,18 @@ impl ValueModel {
             std::mem::swap(&mut current, &mut next);
         }
 
-        current[0]
+        current
+    }
+
+    /// Convenience: scalar forward for single-output models (debug-
+    /// asserts the final layer is 1-wide).
+    pub fn forward_scalar(&self, x: &[f32]) -> f32 {
+        debug_assert_eq!(
+            self.layers.last().map(|l| l.out_size).unwrap_or(0),
+            1,
+            "forward_scalar requires a 1-wide final layer",
+        );
+        self.forward(x)[0]
     }
 
     fn validate(&self) -> Result<(), ValueModelError> {
@@ -322,11 +336,10 @@ impl ValueModel {
             prev_out = layer.out_size;
         }
 
-        let final_out = self.layers.last().map(|l| l.out_size).unwrap_or_default();
-        if final_out != 1 {
-            return Err(ValueModelError::FinalLayerOutSizeNotOne { found: final_out });
-        }
-
+        // Final-layer `out_size` is unconstrained: slice-2/3 shipped
+        // scalar value heads (out 1), slice 5c policy clones use
+        // `NUM_ACTION_CLASSES` (124). Callers that need a scalar
+        // forward go through `forward_scalar`, which debug-asserts.
         Ok(())
     }
 }
@@ -361,7 +374,7 @@ mod tests {
         x[0] = 2.0;
         x[1] = 4.0;
         // 0.5 * 2.0 + 0.5 * 4.0 = 3.0
-        assert!((model.forward(&x) - 3.0).abs() < 1e-6);
+        assert!((model.forward_scalar(&x) - 3.0).abs() < 1e-6);
     }
 
     #[test]
@@ -369,14 +382,11 @@ mod tests {
         let model = single_layer_model(0.0, Activation::Sigmoid);
         let x = vec![1.0f32; ENCODING_SIZE];
         // weights are 0, so pre-activation = 0, sigmoid(0) = 0.5
-        assert!((model.forward(&x) - 0.5).abs() < 1e-6);
+        assert!((model.forward_scalar(&x) - 0.5).abs() < 1e-6);
     }
 
     #[test]
     fn forward_relu_gates_negative_input() {
-        // Two-layer: first layer has one row of all -1 weights and 0 bias;
-        // ReLU drops a negative pre-activation to zero. Second layer is
-        // a trivial linear [1.0] mapping that one hidden unit to output.
         let model = ValueModel {
             schema_version: SCHEMA_VERSION,
             encoding_version: ENCODING_VERSION,
@@ -397,9 +407,8 @@ mod tests {
             ],
             meta: serde_json::Value::Null,
         };
-        // All-positive input ⇒ pre-activation is negative ⇒ ReLU zeros it ⇒ output = 0.
         let x = vec![1.0f32; ENCODING_SIZE];
-        assert_eq!(model.forward(&x), 0.0);
+        assert_eq!(model.forward_scalar(&x), 0.0);
     }
 
     #[test]
@@ -513,7 +522,7 @@ mod tests {
     }
 
     #[test]
-    fn load_rejects_final_layer_out_ne_1() {
+    fn load_accepts_multi_output_final_layer() {
         let model = ValueModel {
             schema_version: SCHEMA_VERSION,
             encoding_version: ENCODING_VERSION,
@@ -527,11 +536,10 @@ mod tests {
             meta: serde_json::Value::Null,
         };
         let s = serde_json::to_string(&model).unwrap();
-        let err = ValueModel::from_json_str(&s).unwrap_err();
-        assert!(
-            matches!(err, ValueModelError::FinalLayerOutSizeNotOne { found: 2 }),
-            "got {err:?}"
-        );
+        let parsed = ValueModel::from_json_str(&s).unwrap();
+        assert_eq!(parsed.layers[0].out_size, 2);
+        let out = parsed.forward(&vec![0.0; ENCODING_SIZE]);
+        assert_eq!(out.len(), 2);
     }
 
     #[test]
@@ -629,7 +637,8 @@ mod tests {
     }
 
     #[test]
-    fn committed_v1_loads_and_matches_schema() {
+    fn committed_v1_loads_and_matches_policy_schema() {
+        use crate::action_encoding::NUM_ACTION_CLASSES;
         let model = committed_v1();
         assert_eq!(model.schema_version, SCHEMA_VERSION);
         assert_eq!(model.encoding_version, ENCODING_VERSION);
@@ -637,43 +646,26 @@ mod tests {
         assert_eq!(model.layers.len(), 3);
         assert_eq!(model.layers[0].out_size, 128);
         assert_eq!(model.layers[1].out_size, 128);
-        assert_eq!(model.layers[2].out_size, 1);
+        assert_eq!(model.layers[2].out_size, NUM_ACTION_CLASSES);
         assert_eq!(model.layers[0].activation, Activation::Relu);
         assert_eq!(model.layers[1].activation, Activation::Relu);
-        assert_eq!(model.layers[2].activation, Activation::Sigmoid);
+        // Final head is linear logits; softmax is applied Python-side
+        // for training (CrossEntropyLoss expects logits) and Rust-side
+        // never needs the normalised softmax (argmax over logits
+        // equals argmax over softmax).
+        assert_eq!(model.layers[2].activation, Activation::Linear);
     }
 
     #[test]
-    fn committed_v1_forward_returns_finite_probability() {
+    fn committed_v1_forward_returns_logit_vector() {
+        use crate::action_encoding::NUM_ACTION_CLASSES;
         let model = committed_v1();
         let x = vec![0.0f32; ENCODING_SIZE];
-        let v = model.forward(&x);
-        assert!(
-            v.is_finite() && (0.0..=1.0).contains(&v),
-            "forward on zero vector must return a finite equity in [0, 1], got {v}"
-        );
-    }
-
-    #[test]
-    fn committed_v1_rejects_elimination_states() {
-        // Encode-space slot 120 is own-score ÷ 100. Setting it to 1.01
-        // (own at ~101 ⇒ eliminated) should push the predicted equity
-        // well below 0.5. This is a loose sanity check — the model was
-        // trained on pre-elimination states, so we only assert the
-        // directional response.
-        let model = committed_v1();
-        let mut x = vec![0.0f32; ENCODING_SIZE];
-        x[120] = 1.01; // own score ~101: eliminated
-        let own_elim = model.forward(&x);
-
-        let mut x = vec![0.0f32; ENCODING_SIZE];
-        x[121] = 1.01; // opp score ~101: opp eliminated ⇒ we win
-        let opp_elim = model.forward(&x);
-
-        assert!(
-            opp_elim > own_elim,
-            "expected opp-eliminated equity ({opp_elim}) > own-eliminated equity ({own_elim})",
-        );
+        let logits = model.forward(&x);
+        assert_eq!(logits.len(), NUM_ACTION_CLASSES);
+        for v in logits {
+            assert!(v.is_finite());
+        }
     }
 
     #[test]
