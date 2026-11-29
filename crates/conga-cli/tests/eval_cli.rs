@@ -3,7 +3,7 @@
 
 use std::io::Cursor;
 
-use conga_cli::eval::{EvalError, EvalOptions, run};
+use conga_cli::eval::{EvalError, EvalOptions, RotationOptions, run, run_rotation};
 
 #[test]
 fn eval_prints_a_report_for_random_vs_random() {
@@ -58,6 +58,73 @@ fn eval_rejects_unknown_agent_names() {
     };
     let err = run(opts, Cursor::new(Vec::new())).expect_err("mcts should be rejected");
     assert!(matches!(err, EvalError::UnknownAgent(ref n) if n == "mcts"));
+}
+
+#[test]
+fn eval_at_four_seats_reports_every_seat() {
+    let opts = RotationOptions {
+        solo: "greedy".into(),
+        field: "random".into(),
+        seats: 4,
+        games: 8,
+        seed: 3,
+        samples: 50,
+    };
+    let mut out = Vec::new();
+    let r = run_rotation(opts, Cursor::new(&mut out)).expect("rotation ran");
+    // 8 games at 4 seats rounds up to 2 deals, i.e. 8 matches.
+    assert_eq!(r.matches, 8);
+    assert_eq!(r.matches_by_seat, vec![2, 2, 2, 2]);
+    assert_eq!(r.solo_wins + r.field_wins + r.draws, r.matches);
+
+    let text = String::from_utf8(out).unwrap();
+    assert!(text.contains("1x greedy vs 3x random at 4 seats"), "{text}");
+    assert!(text.contains("fair share"), "{text}");
+    assert!(text.contains("Per seat:"), "{text}");
+    for seat in 0..4 {
+        assert!(text.contains(&format!("seat {seat}:")), "{text}");
+    }
+}
+
+#[test]
+fn eval_refuses_the_two_player_only_agents_above_two_seats() {
+    for agent in ["score-aware", "clean-split-close"] {
+        let opts = RotationOptions {
+            solo: agent.into(),
+            field: "greedy".into(),
+            seats: 3,
+            games: 3,
+            seed: 1,
+            samples: 50,
+        };
+        let err = run_rotation(opts, Cursor::new(Vec::new()))
+            .expect_err("{agent} should be refused at 3 seats");
+        match &err {
+            EvalError::TwoPlayerOnly { agent: a, seats } => {
+                assert_eq!(a, agent);
+                assert_eq!(*seats, 3);
+            }
+            other => panic!("expected a TwoPlayerOnly refusal, got {other:?}"),
+        }
+        // The message has to say why, not just that it failed.
+        let text = err.to_string();
+        assert!(text.contains("2-player only"), "{text}");
+        assert!(text.contains("equity table"), "{text}");
+    }
+}
+
+#[test]
+fn eval_rejects_a_seat_count_the_engine_cannot_deal() {
+    let opts = RotationOptions {
+        solo: "greedy".into(),
+        field: "random".into(),
+        seats: 5,
+        games: 5,
+        seed: 1,
+        samples: 50,
+    };
+    let err = run_rotation(opts, Cursor::new(Vec::new())).expect_err("5 seats should be rejected");
+    assert!(matches!(err, EvalError::BadSeats(5)));
 }
 
 #[test]

@@ -166,6 +166,13 @@ enum Command {
         /// by the other agents.
         #[arg(long, default_value_t = 50)]
         samples: u32,
+        /// Seats at the table. At 2 this is a head-to-head over paired
+        /// deals; at 3 or 4 it is the rotation protocol, with one copy
+        /// of `--a` among a field of `--b` moved through every seat
+        /// (D63). `score-aware` and `clean-split-close` are refused
+        /// above 2 seats (D62).
+        #[arg(long, default_value_t = 2, value_parser = clap::value_parser!(u8).range(2..=4))]
+        players: u8,
     },
 }
 
@@ -317,16 +324,36 @@ fn main() {
             games,
             seed,
             samples,
+            players,
         } => {
-            let opts = eval::EvalOptions {
-                agent_a,
-                agent_b,
-                games,
-                seed,
-                samples,
-            };
             let stdout = std::io::stdout().lock();
-            if let Err(e) = eval::run(opts, stdout) {
+            let result = if players == 2 {
+                eval::run(
+                    eval::EvalOptions {
+                        agent_a,
+                        agent_b,
+                        games,
+                        seed,
+                        samples,
+                    },
+                    stdout,
+                )
+                .map(|_| ())
+            } else {
+                eval::run_rotation(
+                    eval::RotationOptions {
+                        solo: agent_a,
+                        field: agent_b,
+                        seats: players,
+                        games,
+                        seed,
+                        samples,
+                    },
+                    stdout,
+                )
+                .map(|_| ())
+            };
+            if let Err(e) = result {
                 eprintln!("error: {e}");
                 std::process::exit(1);
             }

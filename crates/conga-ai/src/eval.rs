@@ -417,6 +417,71 @@ where
     }
 }
 
+/// How a batch of rotations is laid out. Bundled because the five
+/// values travel together from the CLI and the regressions down into
+/// [`run_rotation_batch`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct RotationBatch {
+    pub seats_count: u8,
+    /// Deals. Each one is played `seats_count` times, so the batch is
+    /// `rotations * seats_count` matches.
+    pub rotations: u32,
+    pub start_seed: u64,
+    pub starting_dealer: Seat,
+    pub max_hands: u32,
+}
+
+impl RotationBatch {
+    /// `rotations` deals at `seats_count` seats from `start_seed`, with
+    /// seat 0 dealing and the default hands cap.
+    pub fn new(seats_count: u8, rotations: u32, start_seed: u64) -> Self {
+        RotationBatch {
+            seats_count,
+            rotations,
+            start_seed,
+            starting_dealer: Seat::new(0),
+            max_hands: DEFAULT_MAX_HANDS,
+        }
+    }
+
+    /// Matches the batch will play.
+    pub fn matches(&self) -> u32 {
+        self.rotations * self.seats_count as u32
+    }
+}
+
+/// Play `batch.rotations` rotations on consecutive deal seeds. Deal
+/// seed `i` is `start_seed + i`, matching [`run_batch`], so a batch at
+/// one seat count and a batch at another share their deals as far as
+/// the deal size allows.
+pub fn run_rotation_batch<R, FS, FF, S, F>(
+    rules: &R,
+    mut builder_solo: FS,
+    mut builder_field: FF,
+    batch: RotationBatch,
+) -> Vec<RotationResult>
+where
+    R: RuleSet,
+    FS: FnMut() -> S,
+    FF: FnMut() -> F,
+    S: Player,
+    F: Player,
+{
+    (0..batch.rotations)
+        .map(|i| {
+            run_rotation_n(
+                rules,
+                &mut builder_solo,
+                &mut builder_field,
+                batch.seats_count,
+                batch.starting_dealer,
+                batch.start_seed.wrapping_add(i as u64),
+                batch.max_hands,
+            )
+        })
+        .collect()
+}
+
 /// Aggregated statistics across a batch of rotations, reported per seat
 /// so seat-position effects stay visible (design-doc gap #9). The null
 /// hypothesis is the `1 / N` fair share rather than 0.5, because the
