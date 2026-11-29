@@ -4,8 +4,9 @@ Claude updates this file at every stop. A new session reads it first.
 
 ## Now
 
-- Nothing in progress. Milestone 8 was accepted on 2026-11-29, merged into `main` and tagged `m8-accepted`.
-- Next up is milestone 9, the search architecture plus value model plus self-play RL, planned at `docs/plans/m9.md` in three independently-accepted phases on branch `m9-search-rl`. It opens with slice A.0 (decisions D65-D75 and the `training/` → `crates/conga-lab/` promotion) and needs Simone's go-ahead first.
+- Milestone 9 in progress on branch `m9-search-rl` (branched from commit `11e9975` on `main`, which holds `m8-accepted` plus the slice-1 audit fix): search architecture plus value model plus self-play RL in three independently-accepted phases (A: SO-ISMCTS backbone and plug surface, B: supervised value head at the leaf, C: AlphaZero-style self-play RL). Plan at `docs/plans/m9.md`, decisions D65-D75.
+- Slice A.0 (pre-slice gate) is committed: D65-D75 logged covering scope (three sub-accept tags), search algorithm (SO-ISMCTS primary, MO fallback, PIMC kept behind the plug surface as an ablation anchor), net architecture (shared `261 → 256 → 256` trunk with value + policy + belief heads, schema v2), training algorithm (AlphaZero-style primary, NFSP C2 fallback), PFSP league, oracle guiding and global reward predictor on by default, one-net-handles-all-seats, `training/` promotion, GPU train + CPU self-play, explainability deferred, and win rate vs `clean-split-close` as the primary exit-test metric. The m7 `training/` directory moves to `crates/conga-lab/` per D72 (design-doc eventual home at `docs/design.md:317`); Python layout preserved, README paths updated, no Cargo workspace change. Three checks green: fmt clean, clippy clean, 424 tests pass (446 with `--ignored`), matching the `m8-accepted` baseline.
+- Slice A.1 next: concrete SO-ISMCTS next to `SearchPlayer`, PUCT selection, one belief-sampled determinization per iteration, `CleanSplit` rollout at the leaf, 500-iteration budget to match m7 PIMC's cost per decision. No trait yet; the plug surface (`Search`, `LeafEvaluator`, `ActionPrior`, `ComposedPlayer`) is extracted at A.2 after this concrete implementation lands.
 - Last accepted tag: `m8-accepted`
 
 ## Done
