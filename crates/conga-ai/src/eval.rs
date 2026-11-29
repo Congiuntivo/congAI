@@ -643,6 +643,18 @@ impl BaselineAgent {
         }
     }
 
+    /// Can the agent called `name` play at a `seats`-seat table?
+    ///
+    /// `score-aware` and `clean-split-close` read the 2-player match
+    /// equity table, so they are 2-player only (D62) and panic through
+    /// [`crate::equity::require_two_seats`] if asked to act at a bigger
+    /// table. A caller that takes both an agent name and a seat count
+    /// from a user should check here first so the refusal is a message
+    /// before the match rather than a panic during it.
+    pub fn supports_seats(name: &str, seats: usize) -> bool {
+        seats == 2 || !matches!(name, "score-aware" | "clean-split-close")
+    }
+
     pub fn names() -> &'static [&'static str] {
         &[
             "random",

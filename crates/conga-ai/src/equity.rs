@@ -126,9 +126,36 @@ pub fn committed_table() -> &'static EquityTable {
     })
 }
 
+/// Refuse a table with more than one opponent (D62).
+///
+/// The table is indexed by a single pair of scores, so every agent that
+/// consults it is reasoning about one opponent. At three or four seats
+/// those agents would silently pick an arbitrary opponent and report a
+/// number that looks like equity and is not, so they refuse instead.
+/// There is no 3-4 player equity table yet; `greedy` and `rule-based`
+/// are the agents to use above two seats.
+pub fn require_two_seats(agent: &str, seats: usize) {
+    assert_eq!(
+        seats, 2,
+        "{agent} is 2-player only: it reads the 2-player match equity table, \
+         which has no meaning at a {seats}-seat table (D62)"
+    );
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    #[should_panic(expected = "is 2-player only")]
+    fn require_two_seats_refuses_three() {
+        require_two_seats("score-aware", 3);
+    }
+
+    #[test]
+    fn require_two_seats_accepts_two() {
+        require_two_seats("score-aware", 2);
+    }
 
     #[test]
     fn placeholder_half_at_origin() {

@@ -5,11 +5,13 @@
 //! - Visible melds on the table (`obs.melds_on_table`) that the card
 //!   could extend. During the main playing phase this is empty in
 //!   StandardConga, so this mostly matters in showdown.
-//! - Cards the belief tracker infers the next seat currently holds
+//! - Cards the belief tracker infers the opponents currently hold
 //!   (from Drew{TopDiscard} chains, minus LaidMeld / AddedToMeld /
 //!   Closed removals). Strictly more accurate than D28's monotonic
 //!   pickup list, at the cost of forgetting cards the opponent has
-//!   since discarded.
+//!   since discarded. Every opponent counts: at two seats that is the
+//!   next seat, which is all v2 looked at, and at three or four any of
+//!   them can take the discard first.
 //!
 //! Among greedy-tied discards it picks the lowest-risk card; ties
 //! break by card index for determinism. When no discard is "safe" the
@@ -38,7 +40,7 @@ impl RuleBasedPlayer {
     }
 
     fn ensure_belief(&mut self, obs: &Observation) {
-        if self.belief.is_none() {
+        if self.belief.as_ref().is_none_or(|b| !b.fits(obs)) {
             let mut b = BeliefTracker::new(obs.own_seat, obs.hand_sizes.len() as u8);
             for e in self.pending_events.drain(..) {
                 b.notify(&e);
@@ -47,16 +49,26 @@ impl RuleBasedPlayer {
         }
     }
 
-    fn risk(&self, card: Card, obs: &Observation, next_seat: Seat) -> u32 {
+    /// How much handing `card` to the opponents is likely to help them.
+    /// Every opponent still at the table counts, since any of them can
+    /// take the discard before it comes back round (C5 shrinks the
+    /// table mid-match, so "the opponent" is not a fixed seat). The
+    /// table-meld term is a property of the card alone and is counted
+    /// once.
+    fn risk(&self, card: Card, obs: &Observation) -> u32 {
         let mut score = 0u32;
         for meld in &obs.melds_on_table {
             if extends(meld, card) {
                 score += 10;
             }
         }
-        if let Some(belief) = &self.belief
-            && let Some(known) = belief.known_held(next_seat)
-        {
+        let Some(belief) = &self.belief else {
+            return score;
+        };
+        for seat in 0..obs.hand_sizes.len() as u8 {
+            let Some(known) = belief.known_held(Seat::new(seat)) else {
+                continue;
+            };
             for p in known {
                 if p.rank() == card.rank() && *p != card {
                     score += 5;
@@ -96,13 +108,12 @@ impl Player for RuleBasedPlayer {
             return Action::Discard(greedy_card);
         }
 
-        let next_seat = Seat::new(next_seat_after(obs));
         let safest = candidates
             .iter()
             .copied()
             .min_by(|a, b| {
-                self.risk(*a, obs, next_seat)
-                    .cmp(&self.risk(*b, obs, next_seat))
+                self.risk(*a, obs)
+                    .cmp(&self.risk(*b, obs))
                     .then(a.index().cmp(&b.index()))
             })
             .unwrap_or(greedy_card);
@@ -114,15 +125,6 @@ impl Player for RuleBasedPlayer {
             Some(b) => b.notify(event),
             None => self.pending_events.push(event.clone()),
         }
-    }
-}
-
-fn next_seat_after(obs: &Observation) -> u8 {
-    let seats = obs.hand_sizes.len() as u8;
-    if seats == 0 {
-        0
-    } else {
-        (obs.own_seat.index() + 1) % seats
     }
 }
 

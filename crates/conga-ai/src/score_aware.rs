@@ -62,7 +62,7 @@ impl ScoreAwarePlayer {
     }
 
     fn ensure_belief(&mut self, obs: &Observation) {
-        if self.belief.is_none() {
+        if self.belief.as_ref().is_none_or(|b| !b.fits(obs)) {
             let mut b = BeliefTracker::new(obs.own_seat, obs.hand_sizes.len() as u8);
             for e in self.pending_events.drain(..) {
                 b.notify(&e);
@@ -145,6 +145,7 @@ impl ScoreAwarePlayer {
 
 impl Player for ScoreAwarePlayer {
     fn act(&mut self, obs: &Observation, legal: &[Action]) -> Action {
+        crate::equity::require_two_seats("score-aware", obs.hand_sizes.len());
         self.ensure_belief(obs);
         let base_action = self.base.act(obs, legal);
         let Action::Close(_) = base_action else {

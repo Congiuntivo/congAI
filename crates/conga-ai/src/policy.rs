@@ -42,7 +42,7 @@ impl PolicyPlayer {
     }
 
     fn ensure_belief(&mut self, obs: &Observation) {
-        if self.belief.is_none() {
+        if self.belief.as_ref().is_none_or(|b| !b.fits(obs)) {
             let mut b = BeliefTracker::new(obs.own_seat, obs.hand_sizes.len() as u8);
             for e in self.pending_events.drain(..) {
                 b.notify(&e);

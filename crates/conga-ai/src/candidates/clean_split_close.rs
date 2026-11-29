@@ -52,7 +52,7 @@ impl<P: Player> CleanSplitCloseWrapper<P> {
     }
 
     fn ensure_belief(&mut self, obs: &Observation) {
-        if self.belief.is_none() {
+        if self.belief.as_ref().is_none_or(|b| !b.fits(obs)) {
             let mut b = BeliefTracker::new(obs.own_seat, obs.hand_sizes.len() as u8);
             for e in self.pending_events.drain(..) {
                 b.notify(&e);
@@ -70,6 +70,7 @@ impl<P: Player> CleanSplitCloseWrapper<P> {
 
 impl<P: Player> Player for CleanSplitCloseWrapper<P> {
     fn act(&mut self, obs: &Observation, legal: &[Action]) -> Action {
+        crate::equity::require_two_seats("clean-split-close", obs.hand_sizes.len());
         let base_action = self.inner.act(obs, legal);
         let Action::Close(_) = base_action else {
             return base_action;

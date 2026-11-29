@@ -53,6 +53,17 @@ impl BeliefTracker {
         self.seats_count
     }
 
+    /// Does this tracker describe the table `obs` was taken at?
+    ///
+    /// A tracker is built for one seat at one table size and
+    /// `sample_state` asserts both, so an agent carrying a tracker
+    /// across an elimination has to notice. The seat count shrinks when
+    /// a seat is eliminated (C5) and `own_seat` moves down with it, so
+    /// after a bust below us this returns false and the agent rebuilds.
+    pub fn fits(&self, obs: &Observation) -> bool {
+        self.own_seat == obs.own_seat && self.seats_count as usize == obs.hand_sizes.len()
+    }
+
     /// Cards we infer `seat` currently holds. Returns `None` for the
     /// tracker's own seat (we don't track ourselves; use the observation's
     /// own_hand).
