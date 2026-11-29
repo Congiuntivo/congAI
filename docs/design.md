@@ -517,7 +517,7 @@ Thirteen points are not addressed yet. The first four can invalidate results, so
 
 The work runs in eleven steps, and each step ends with a test that can fail. Network play is the last engine step on purpose; the web hub (m10) is a static front-end built on top.
 
-Status (2026-11-18): steps 0, 1 and 2 are accepted (tags `setup-accepted`, `m1-accepted`, `m2-accepted`). Step 3 is in progress on branch `m3-baselines-eval` with the plan at `docs/plans/m3.md`.
+Status (2026-11-29): steps 0 to 7 are accepted (tags `setup-accepted` and `m1-accepted` to `m7-accepted`); steps 4 and 7 were accepted as scaffolding with their exit tests deferred, see D37 and D58. Step 8 is in progress on branch `m8-multiplayer` with the plan at `docs/plans/m8.md`; its exit test is met and reported at `docs/experiments/m8/multiplayer_result.md`. `docs/progress.md` is the live status.
 
 | Step | Deliverable | Exit test |
 | --- | --- | --- |

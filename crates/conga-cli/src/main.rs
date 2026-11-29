@@ -3,6 +3,7 @@ use std::path::PathBuf;
 
 use clap::{Parser, Subcommand};
 
+use conga_ai::BaselineAgent;
 use conga_cli::{
     build_equity, counterfactual_sweep, debug_hand, eval, mine_disagreements, play, replay,
     self_play_batch, validate_tactic,
@@ -44,7 +45,7 @@ enum Command {
         #[arg(long, default_value = "french", value_parser = ["french", "spanish", "f", "s"])]
         suits: String,
         /// Opponent agent: `random`, `greedy`, `rule-based`, `search`, `score-aware`, `clean-split-close` or `policy`.
-        #[arg(long, default_value = "random", value_parser = ["random", "greedy", "rule-based", "search", "score-aware", "clean-split-close", "policy", "search-cs"])]
+        #[arg(long, default_value = "random", value_parser = clap::builder::PossibleValuesParser::new(BaselineAgent::names()))]
         ai: String,
         /// Belief-samples per decision for the `search` agent. Ignored
         /// by the other agents.
@@ -150,10 +151,10 @@ enum Command {
     /// Head-to-head evaluation of two baseline agents.
     Eval {
         /// First agent: `random`, `greedy`, `rule-based`, `search`, `score-aware`, `clean-split-close` or `policy`.
-        #[arg(long = "a", value_parser = ["random", "greedy", "rule-based", "search", "score-aware", "clean-split-close", "policy", "search-cs"])]
+        #[arg(long = "a", value_parser = clap::builder::PossibleValuesParser::new(BaselineAgent::names()))]
         agent_a: String,
         /// Second agent.
-        #[arg(long = "b", value_parser = ["random", "greedy", "rule-based", "search", "score-aware", "clean-split-close", "policy", "search-cs"])]
+        #[arg(long = "b", value_parser = clap::builder::PossibleValuesParser::new(BaselineAgent::names()))]
         agent_b: String,
         /// Number of matches to play (rounded up to the nearest even
         /// number so every chance stream is run with seats swapped).

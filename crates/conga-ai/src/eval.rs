@@ -704,6 +704,15 @@ impl BaselineAgent {
             "search-cs" => Some(BaselineAgent::Search(Box::new(
                 SearchPlayer::new(samples, seed).with_rollout_policy(RolloutPolicy::CleanSplit),
             ))),
+            // The D64 best-response probe: PIMC whose rollouts are played
+            // by frozen `clean-split-close` on every seat, so the search
+            // models the agent it is being measured against instead of
+            // assuming greedy. 2-player only, because its rollout policy
+            // is (D62).
+            "search-br" => Some(BaselineAgent::Search(Box::new(
+                SearchPlayer::new(samples, seed)
+                    .with_rollout_policy(RolloutPolicy::Frozen("clean-split-close")),
+            ))),
             _ => None,
         }
     }
@@ -715,9 +724,11 @@ impl BaselineAgent {
     /// [`crate::equity::require_two_seats`] if asked to act at a bigger
     /// table. A caller that takes both an agent name and a seat count
     /// from a user should check here first so the refusal is a message
-    /// before the match rather than a panic during it.
+    /// before the match rather than a panic during it. `search-br`
+    /// inherits the restriction because `clean-split-close` is its
+    /// rollout policy.
     pub fn supports_seats(name: &str, seats: usize) -> bool {
-        seats == 2 || !matches!(name, "score-aware" | "clean-split-close")
+        seats == 2 || !matches!(name, "score-aware" | "clean-split-close" | "search-br")
     }
 
     pub fn names() -> &'static [&'static str] {
@@ -730,6 +741,7 @@ impl BaselineAgent {
             "clean-split-close",
             "policy",
             "search-cs",
+            "search-br",
         ]
     }
 }
