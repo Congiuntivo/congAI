@@ -36,6 +36,7 @@ use rand_chacha::ChaCha8Rng;
 use rand_core::{Rng, SeedableRng};
 
 use crate::belief::BeliefTracker;
+use crate::close_helpers::own_close_delta;
 use crate::encoding;
 use crate::equity::committed_table;
 use crate::greedy::GreedyPlayer;
@@ -51,6 +52,13 @@ pub enum RolloutPolicy {
     /// averages can actually separate even when greedy would make the
     /// same choice.
     Random,
+    /// Greedy for every decision *except* Close: when greedy would
+    /// close, pick the close-card that minimises `own_close_delta`
+    /// (the clean-split-close logic from D45/D50). The Close path's
+    /// returned equity therefore reflects the stronger closing play
+    /// that the ladder-top agents actually use, matching the value
+    /// head's training distribution.
+    CleanSplit,
 }
 
 /// What produces the value at a rollout leaf. `Greedy` plays the rollout
@@ -253,12 +261,39 @@ impl SearchPlayer {
                     let idx = (chance.rng.next_u32() as usize) % legal.len();
                     legal[idx].clone()
                 }
+                RolloutPolicy::CleanSplit => {
+                    let base = greedy.act(&obs, &legal);
+                    if matches!(base, Action::Close(_)) {
+                        best_close(&obs, &legal).unwrap_or(base)
+                    } else {
+                        base
+                    }
+                }
             };
             events.clear();
             self.rules.apply(&mut state, action, chance, &mut events);
             ply += 1;
         }
     }
+}
+
+/// Pick the clean-split close option: among legal `Close(card)`
+/// actions, the one whose hand-after-close minimises `own_close_delta`
+/// (favouring the −10 clean-split and −50 conga bonuses). Returns
+/// `None` if no `Close` action is legal.
+fn best_close(obs: &Observation, legal: &[Action]) -> Option<Action> {
+    let mut best: Option<(Action, i32)> = None;
+    for a in legal {
+        if let Action::Close(c) = a {
+            let mut hand_after = obs.own_hand;
+            hand_after.remove(*c);
+            let delta = own_close_delta(hand_after);
+            if best.as_ref().is_none_or(|(_, b)| delta < *b) {
+                best = Some((a.clone(), delta));
+            }
+        }
+    }
+    best.map(|(a, _)| a)
 }
 
 impl Player for SearchPlayer {

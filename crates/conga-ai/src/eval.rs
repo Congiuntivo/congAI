@@ -20,7 +20,7 @@ use crate::policy::PolicyPlayer;
 use crate::random::RandomPlayer;
 use crate::rule_based::RuleBasedPlayer;
 use crate::score_aware::{DEFAULT_SCORE_AWARE_SAMPLES, ScoreAwarePlayer};
-use crate::search::SearchPlayer;
+use crate::search::{RolloutPolicy, SearchPlayer};
 use crate::value_model::committed_v1;
 use std::sync::Arc;
 
@@ -286,6 +286,9 @@ impl BaselineAgent {
                 let model = Arc::new(committed_v1().clone());
                 Some(BaselineAgent::Policy(Box::new(PolicyPlayer::new(model))))
             }
+            "search-cs" => Some(BaselineAgent::Search(Box::new(
+                SearchPlayer::new(samples, seed).with_rollout_policy(RolloutPolicy::CleanSplit),
+            ))),
             _ => None,
         }
     }
@@ -299,6 +302,7 @@ impl BaselineAgent {
             "score-aware",
             "clean-split-close",
             "policy",
+            "search-cs",
         ]
     }
 }

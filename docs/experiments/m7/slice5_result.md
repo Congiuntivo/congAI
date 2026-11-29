@@ -99,6 +99,53 @@ fallback (added after the first smoke) absorbs most of their impact
 — the agent now plays a full 14-hand match before losing rather than
 a 4-hand cascade.
 
+## Attempt D: PIMC + CleanSplit rollout (slice 5d)
+
+Final architecture test before accepting m7. New
+`RolloutPolicy::CleanSplit` variant: greedy for every decision
+except Close, where we pick the close-card that minimises
+`own_close_delta` (clean-split-close logic from D45/D50). The Close
+path's returned equity now reflects clean-split-close showdown
+play — the same policy the labels in attempts A/B assumed.
+
+New `BaselineAgent::Search(CleanSplit rollout)` dispatched as
+`--ai search-cs`. Leaf is greedy-rollout-to-terminal
+(`LeafEvaluator::Greedy`), equity-converted.
+
+Head-to-head at seed 1 (N=20 paired games):
+
+| A \ B | wins | mean A | mean B | hands/match |
+| --- | ---: | ---: | ---: | ---: |
+| `search` (plain, K=20) vs rule-based | 0/10 | 119 | 56 | 8.50 |
+| `search-cs` (K=20) vs rule-based | 2/10 | 111 | 55 | 7.70 |
+| `search-cs` (K=50) vs rule-based | **7/20** | 96.1 | 62.4 | 8.05 |
+| `clean-split-close` direct vs rule-based | **11/20** | 79.3 | 84.0 | 12.45 |
+
+The 0 → 35% jump confirms the distribution-mismatch diagnosis from
+attempts A/B was correct: fixing the showdown policy in the rollout
+is what the plan agent flagged before slice 3. But the comparison
+with `clean-split-close` *direct* is the decisive one: **PIMC
+wrapping the strongest rollout policy loses 20 pp against playing
+that same policy straight**. That is strategy fusion (D37) resurfacing
+— the architectural limit, not a tuning limit.
+
+## Why PIMC cannot clear gate 1 in m7
+
+The ceiling is structural. To clear gate 1 (> 50% vs rule-based)
+via PIMC, we need a rollout policy whose direct win rate is around
+60–70% vs rule-based so PIMC can drag it down and still land above
+50. The ladder's strongest agent (`clean-split-close`) tops out at
+55–57% directly (D50 regression, N=1000); it does not clear 60
+even before being wrapped.
+
+So within the m7 architecture (PIMC + value head leaf), every path
+we have requires one of:
+- a rollout policy stronger than `clean-split-close` by ≥10 pp —
+  which is the very thing we were trying to build;
+- an architecture change that removes strategy fusion (ISMCTS,
+  AlphaZero-style MCTS driven by a policy prior over information
+  sets) — out of m7 scope.
+
 ## Scope that would be needed to clear gate 1
 
 Already out of slice-budget, worth stating so m8 opens with the
@@ -132,18 +179,14 @@ right shape:
 - No exit regression added. Gate 1 would fail; filing an ignored
   regression that's known-red is worse than filing none.
 
-## Decision requested from Simone
+## Decision
 
-Choose how to close m7:
-
-1. **Accept slice 5 as m7's terminal state**, tag `m7-accepted`
-   with a documented exit-test miss, and reopen the "beat rule-based"
-   target in m8 under one of DAgger / AlphaZero / richer action
-   vocabulary / ISMCTS.
-2. **Extend m7** with a DAgger iteration as a slice 5d. ~1-2 days.
-   Risk: still might not clear gate 1 against the strongest ladder
-   agents (clean-split-close, score-aware) even if it beats
-   rule-based.
-3. **Extend m7** with AlphaZero-style architecture. ~1 week+.
-   Highest probability of clearing gate 1 but by far the largest
-   scope.
+**Accepted as scaffolding.** m7 ships with the exit test documented
+as an unmet gate under PIMC, tagged `m7-accepted` on 2026-11-29.
+The ceiling is structural (strategy fusion, confirmed by the attempt
+D vs direct clean-split-close comparison); no further SL-only
+tuning closes gate 1 within this milestone's scope. The right place
+to re-attack is m8 with ISMCTS or AlphaZero-style MCTS-over-
+information-sets, both of which can consume the m7 deliverables as
+drop-in components (encoding, value head, policy clone, dataset
+pipeline, CleanSplit rollout policy).
