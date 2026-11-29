@@ -4,7 +4,9 @@ Claude updates this file at every stop. A new session reads it first.
 
 ## Now
 
-- Milestone 7 accepted on 2026-11-29 as scaffolding with gate 1 (`search+value` beats rule-based) unmet by design (D58). Tag `m7-accepted`. Branch `m7-value-model` kept for history. No open slice.
+- Milestone 8 in progress on branch `m8-multiplayer` (branched from commit `4edf760` on `main`): 3 and 4 player support plus an exploitability estimate. Plan at `docs/plans/m8.md`, decisions D59-D64, rule clarification C5.
+- Slice 0 (plan + decisions + C5) and slice 1 (audit and measurement) are committed. Slice 1 found no reason to re-cut the plan: every 3 and 4 player match terminates. Results at `docs/experiments/m8/audit.md`.
+- Awaiting Simone's go-ahead for slice 2 (`run_match_n` and the N-seat rotation protocol).
 - Last accepted tag: `m7-accepted`
 
 ## Done
@@ -21,7 +23,8 @@ Claude updates this file at every stop. A new session reads it first.
 
 ## Open questions for Simone
 
-None.
+- Should C4's reshuffle cap of 3 scale with the seat count (say `3 + N - 2`)? The m8 slice-1 audit measured a 26.4% stalemate rate at 4 seats against 0.3% at 2 seats, because the deal leaves an 11-card stock and the cap binds. It is a game-quality question about the variant rather than a bug, nothing in m8 depends on it, and changing it would change the rules, so m8 does not decide it. Numbers at `docs/experiments/m8/audit.md`.
+- A clean git worktree sits at `/home/simone/personal/congAI-m8` parked on `main`. It was left untouched: `m8-multiplayer` was branched from commit `4edf760` in the primary directory instead. Say if m8 should move over there.
 
 ## Deviations from the design doc
 
@@ -39,4 +42,5 @@ None.
 
 ## Next
 
-- Milestone 8: search architecture that can discharge m7's unmet gate 1 + gate 2. Candidates — ISMCTS (tree over information sets, no strategy fusion) or AlphaZero-style MCTS driven by the m7 policy prior + a value head. Can consume every m7 deliverable (encoding, value model type, dataset pipeline, action encoding, policy clone, CleanSplit rollout policy) as drop-in components. The slice-5d measurement — `search-cs` at 35% vs direct `clean-split-close` at 55% — is the quantitative baseline the new architecture must beat. Kickoff prompt at `docs/prompts/08-milestone-8.md`.
+- m8 slice 2: `run_match_n` / `run_rotation_n` / `RotationReport` in `crates/conga-ai/src/eval.rs`, alongside the untouched 2-seat `run_match` / `run_paired` (D63). The load-bearing test is that `run_match_n` with two agents produces an outcome identical to `run_match` on the same seed and dealer, which is what keeps the m3, m5 and m6 regressions meaning what they meant.
+- Search architecture milestone (m7's unmet gate 1 + gate 2), slotted after m8 at Simone's call per D59. Candidates: ISMCTS (tree over information sets, no strategy fusion) or AlphaZero-style MCTS driven by the m7 policy prior plus a value head. Can consume every m7 deliverable (encoding, value model type, dataset pipeline, action encoding, policy clone, CleanSplit rollout policy) as drop-in components. The slice-5d measurement, `search-cs` at 35% against direct `clean-split-close` at 55%, is the quantitative baseline the new architecture must beat.
