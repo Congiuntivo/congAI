@@ -44,8 +44,9 @@ pub use driver::{DriverError, run_player};
 pub use encoding::{ENCODING_SIZE, ENCODING_VERSION, encode};
 pub use equity::{EquityTable, committed_table};
 pub use eval::{
-    BaselineAgent, EvalReport, MatchOutcome, PairedResult, report_from_pairs, run_batch, run_match,
-    run_match_from, run_paired, wilson_ci,
+    BaselineAgent, DEFAULT_MAX_HANDS, EvalReport, MatchOutcome, PairedResult, RotationReport,
+    RotationResult, report_from_pairs, report_from_rotations, run_batch, run_match, run_match_from,
+    run_match_n, run_paired, run_rotation_n, wilson_ci,
 };
 pub use features::{Features, extract as extract_features};
 pub use greedy::GreedyPlayer;
