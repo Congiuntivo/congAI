@@ -1,0 +1,96 @@
+{
+  "artboards": [
+    {
+      "file": "Main.dc.html",
+      "x": 0,
+      "y": 0,
+      "w": 1280,
+      "h": 1100,
+      "title": "Home · Frappé",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    {
+      "file": "Tactic.dc.html",
+      "x": 1360,
+      "y": 0,
+      "w": 1280,
+      "h": 1250,
+      "title": "Tactic · Frappé",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    {
+      "file": "Play.dc.html",
+      "x": 2720,
+      "y": 0,
+      "w": 1280,
+      "h": 900,
+      "title": "Play · Frappé",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    {
+      "file": "HomeLatte.dc.html",
+      "x": 0,
+      "y": 1640,
+      "w": 1280,
+      "h": 1100,
+      "title": "Home · Latte",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    {
+      "file": "TacticLatte.dc.html",
+      "x": 1360,
+      "y": 1640,
+      "w": 1280,
+      "h": 1250,
+      "title": "Tactic · Latte",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    {
+      "file": "PlayLatte.dc.html",
+      "x": 2720,
+      "y": 1640,
+      "w": 1280,
+      "h": 900,
+      "title": "Play · Latte",
+      "expand": "fill",
+      "is_interactive": true
+    }
+  ],
+  "annotations": [
+    {
+      "id": "row1",
+      "x": 0,
+      "y": -280,
+      "w": 240,
+      "maxW": 4000,
+      "text": "Tiled panes — Frappé (default)",
+      "kind": "title1"
+    },
+    {
+      "id": "row2",
+      "x": 0,
+      "y": 1360,
+      "w": 240,
+      "maxW": 4000,
+      "text": "Tiled panes — Latte",
+      "kind": "title1"
+    },
+    {
+      "id": "cap2",
+      "x": -560,
+      "y": 0,
+      "w": 480,
+      "text": "Tiled workspace: bordered panes with titles cut into the frame, nav in a bottom tmux-style status line with numbered windows. /play is the biggest pane of all: a clickable board, an explain pane for the agent's reasoning, and a move log.",
+      "size": 24,
+      "fill": "teal"
+    }
+  ],
+  "launch": {
+    "view": "canvas"
+  }
+}

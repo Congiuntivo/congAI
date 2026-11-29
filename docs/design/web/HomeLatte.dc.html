@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>conga/ — P2 home (Latte)</title>
+<title>conga/ — home (Latte)</title>
 <script src="./_runtime/react.js"></script>
 <script src="./_runtime/react-dom.js"></script>
 <script src="./_runtime/support.js"></script>
@@ -48,15 +48,15 @@ body{margin:0}
 <section class="span" style="grid-column: span 7; position: relative; border: 1px solid var(--blue); border-radius: 4px; padding: 32px 24px 16px; display: flex; flex-direction: column; gap: 8px">
 <h2 class="mono" style="position: absolute; top: -11px; left: 14px; margin: 0; padding: 0 8px; background: var(--base); font-size: 13px; font-weight: 500; line-height: 20px; color: var(--blue)">1:play — preview</h2>
 <pre class="mono" style="margin: 0; padding: 20px 24px; background: var(--mantle); border-radius: 4px; font-size: 15px; line-height: 1.3; color: var(--text); overflow-x: auto; white-space: pre"><sc-for list="{{ascii}}" as="l" hint-placeholder-count="16"><div><sc-for list="{{l.segs}}" as="s"><span class="{{s.c}}">{{s.t}}</span></sc-for></div></sc-for></pre>
-<div style="display: flex; justify-content: flex-end"><a href="#" class="mono" style="color: var(--blue); text-decoration: none; font-weight: 500; font-size: 15px; line-height: 44px">Launch →</a></div>
+<div style="display: flex; justify-content: flex-end"><a href="PlayLatte.dc.html" class="mono" style="color: var(--blue); text-decoration: none; font-weight: 500; font-size: 15px; line-height: 44px">Launch →</a></div>
 </section>
-<a href="#" class="pl span" style="grid-column: span 4; position: relative; border: 1px solid var(--ov); border-radius: 4px; padding: 30px 20px 18px; display: flex; flex-direction: column; gap: 10px; color: var(--text); text-decoration: none">
+<a href="PlayLatte.dc.html" class="pl span" style="grid-column: span 4; position: relative; border: 1px solid var(--ov); border-radius: 4px; padding: 30px 20px 18px; display: flex; flex-direction: column; gap: 10px; color: var(--text); text-decoration: none">
 <span class="mono plt" style="position: absolute; top: -11px; left: 14px; padding: 0 8px; background: var(--base); font-size: 13px; font-weight: 500; line-height: 20px; color: var(--sub)">1:play</span>
 <span style="font-size: 18px; font-weight: 600">Play</span>
 <span style="flex: 1; font-size: 15px; line-height: 1.55; color: var(--sub)">Full-screen ASCII game against the current best agent.</span>
 <span class="mono" style="font-size: 13px; color: var(--blue)">/play →</span>
 </a>
-<a href="P2TacticLatte.dc.html" class="pl span" style="grid-column: span 4; position: relative; border: 1px solid var(--ov); border-radius: 4px; padding: 30px 20px 18px; display: flex; flex-direction: column; gap: 10px; color: var(--text); text-decoration: none">
+<a href="TacticLatte.dc.html" class="pl span" style="grid-column: span 4; position: relative; border: 1px solid var(--ov); border-radius: 4px; padding: 30px 20px 18px; display: flex; flex-direction: column; gap: 10px; color: var(--text); text-decoration: none">
 <span class="mono plt" style="position: absolute; top: -11px; left: 14px; padding: 0 8px; background: var(--base); font-size: 13px; font-weight: 500; line-height: 20px; color: var(--sub)">2:tactics</span>
 <span style="font-size: 18px; font-weight: 600">Tactics</span>
 <span style="flex: 1; font-size: 15px; line-height: 1.55; color: var(--sub)">Human-usable patterns the AI validated against baselines.</span>
@@ -71,9 +71,9 @@ body{margin:0}
 </main>
 <footer class="sb mono" style="position: sticky; bottom: 0; display: flex; align-items: stretch; justify-content: space-between; background: var(--crust); font-size: 13px; border-top: 1px solid var(--ov)">
 <nav aria-label="Sections" style="display: flex; align-items: stretch; flex-wrap: wrap">
-<a href="P2HomeLatte.dc.html" aria-current="page" style="display: inline-flex; align-items: center; height: 44px; padding: 0 16px; background: var(--blue); color: var(--base); font-weight: 700; text-decoration: none">conga/</a>
-<a class="win" href="#"><span style="color: var(--ov); margin-right: 4px">1</span>Play</a>
-<a class="win" href="P2TacticLatte.dc.html"><span style="color: var(--ov); margin-right: 4px">2</span>Tactics</a>
+<a href="HomeLatte.dc.html" aria-current="page" style="display: inline-flex; align-items: center; height: 44px; padding: 0 16px; background: var(--blue); color: var(--base); font-weight: 700; text-decoration: none">conga/</a>
+<a class="win" href="PlayLatte.dc.html"><span style="color: var(--ov); margin-right: 4px">1</span>Play</a>
+<a class="win" href="TacticLatte.dc.html"><span style="color: var(--ov); margin-right: 4px">2</span>Tactics</a>
 <a class="win" href="#"><span style="color: var(--ov); margin-right: 4px">3</span>Research</a>
 <a class="win" href="#"><span style="color: var(--ov); margin-right: 4px">4</span>GitHub</a>
 </nav>

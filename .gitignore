@@ -29,3 +29,6 @@ build/
 
 # Training datasets (committed weights live in crates/conga-ai/assets/)
 /data/
+
+# Zola build output (m11 web hub)
+/web/public/

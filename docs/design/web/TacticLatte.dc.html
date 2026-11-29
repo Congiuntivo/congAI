@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>conga/ — P2 tactic: Clean-split close (Frappé)</title>
+<title>conga/ — tactic: Clean-split close (Latte)</title>
 <script src="./_runtime/react.js"></script>
 <script src="./_runtime/react-dom.js"></script>
 <script src="./_runtime/support.js"></script>
@@ -79,8 +79,8 @@ body{margin:0}
 </main>
 <footer class="sb mono" style="position: sticky; bottom: 0; display: flex; align-items: stretch; justify-content: space-between; background: var(--crust); font-size: 13px; border-top: 1px solid var(--ov)">
 <nav aria-label="Sections" style="display: flex; align-items: stretch; flex-wrap: wrap">
-<a href="P2Home.dc.html" style="display: inline-flex; align-items: center; height: 44px; padding: 0 16px; background: var(--blue); color: var(--base); font-weight: 700; text-decoration: none">conga/</a>
-<a class="win" href="#"><span style="color: var(--ov); margin-right: 4px">1</span>Play</a>
+<a href="HomeLatte.dc.html" style="display: inline-flex; align-items: center; height: 44px; padding: 0 16px; background: var(--blue); color: var(--base); font-weight: 700; text-decoration: none">conga/</a>
+<a class="win" href="PlayLatte.dc.html"><span style="color: var(--ov); margin-right: 4px">1</span>Play</a>
 <a class="win on" href="#" aria-current="page"><span style="color: var(--ov); margin-right: 4px">2</span>Tactics*</a>
 <a class="win" href="#"><span style="color: var(--ov); margin-right: 4px">3</span>Research</a>
 <a class="win" href="#"><span style="color: var(--ov); margin-right: 4px">4</span>GitHub</a>
@@ -92,10 +92,10 @@ body{margin:0}
 </footer>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["frappe","latte"],"default":"frappe"},"$preview":{"width":1280,"height":1250}}'>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["frappe","latte"],"default":"latte"},"$preview":{"width":1280,"height":1250}}'>
 class Component extends DCLogic {
   componentDidMount() {
-    if (/*PINNED*/false) return;
+    if (/*PINNED*/true) return;
     try {
       const t = window.localStorage.getItem('conga-theme');
       if (t === 'frappe' || t === 'latte') this.setState({ theme: t });
@@ -109,7 +109,7 @@ class Component extends DCLogic {
   }
   renderVals() {
     const st = this.state || {};
-    const theme = st.theme || this.props.theme || /*THEME*/'frappe';
+    const theme = st.theme || this.props.theme || /*THEME*/'latte';
     const table = this.lines([
       [['agent          vs rule-based          Wilson 95% CI', 'dim']],
       [['───────────────────────────────────────────────────', 'rule']],
