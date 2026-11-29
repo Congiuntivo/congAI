@@ -514,7 +514,7 @@ Thirteen points are not addressed yet. The first four can invalidate results, so
 
 ## Milestones
 
-The work runs in eleven steps, and each step ends with a test that can fail. Network play is the last engine step on purpose; the web hub (m10) is a static front-end built on top.
+The work runs in twelve steps, and each step ends with a test that can fail. Network play is the last engine step on purpose; the web hub (m11) is a static front-end built on top.
 
 Status (2026-11-18): steps 0, 1 and 2 are accepted (tags `setup-accepted`, `m1-accepted`, `m2-accepted`). Step 3 is in progress on branch `m3-baselines-eval` with the plan at `docs/plans/m3.md`.
 
@@ -529,5 +529,6 @@ Status (2026-11-18): steps 0, 1 and 2 are accepted (tags `setup-accepted`, `m1-a
 | 6 | Explanation tools and the validation loop | The first tactic passes the loop on fresh seeds |
 | 7 | Value model | Equal strength at lower cost per decision, or higher strength at equal cost |
 | 8 | 3 and 4 players, exploitability estimate | Results reported per seating for each player count |
-| 9 | Network transport, LAN then online | A LAN match and a reconnect in the middle of a hand both work with no engine change |
-| 10 | Web hub (static site + WASM engine, `/play`, tactics, replays) | Keyboard-only match-to-100 at `/play` against each shipping agent; three curated replays scrub to terminal; deployed to GH Pages with WASM gzip'd size recorded |
+| 9 | Search architecture, value model, self-play RL | Self-play-trained agent beats `clean-split-close` outside Wilson CI at matched decisions/sec; exploitability (m8 harness) reported alongside |
+| 10 | Network transport, LAN then online | A LAN match and a reconnect in the middle of a hand both work with no engine change |
+| 11 | Web hub (static site + WASM engine, `/play`, tactics, replays) | Keyboard-only match-to-100 at `/play` against each shipping agent; three curated replays scrub to terminal; deployed to GH Pages with WASM gzip'd size recorded |
