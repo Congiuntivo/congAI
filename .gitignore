@@ -22,6 +22,10 @@ build/
 
 # Claude Code personal overrides
 .claude/settings.local.json
+.claude/scheduled_tasks.lock
 
 # Ad-hoc eval / diagnostic logs at repo root (findings live in docs/)
 /m*-*.log
+
+# Training datasets (committed weights live in crates/conga-ai/assets/)
+/data/

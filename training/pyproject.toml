@@ -1,0 +1,20 @@
+[project]
+name = "conga-training"
+version = "0.1.0"
+description = "m7 value-model training pipeline (D51, D57)"
+readme = "README.md"
+requires-python = ">=3.13,<3.14"
+dependencies = [
+    "numpy>=2.0",
+    "torch>=2.6",
+]
+
+[tool.uv.sources]
+torch = [
+    { index = "pytorch-cpu" },
+]
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
