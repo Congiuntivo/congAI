@@ -221,10 +221,16 @@ where
 /// guard and not a limit that binds in practice.
 pub const DEFAULT_MAX_HANDS: u32 = 500;
 
-/// Play one match with `players.len()` seats, where seat *i* is driven
-/// by `players[i]`. Stops when `match_status` reports a winner, or when
-/// `max_hands` hands have been played, in which case `winner_seat` is
-/// `None` (D63).
+/// Play one match with `players.len()` seats, where table seat *i* is
+/// driven by `players[i]`. Stops when `match_status` reports a winner,
+/// or when `max_hands` hands have been played, in which case
+/// `winner_seat` is `None` (D63).
+///
+/// Each hand is dealt only to the seats still at the table, so an
+/// eliminated seat stops being dealt in and the hand shrinks (C5). Agent
+/// identity follows the *table* seat: hand seat *i* of a shrunken hand
+/// is routed to whichever player still sits at the matching table seat,
+/// and only the seats in the hand are notified of its events.
 ///
 /// With two players this returns exactly what [`run_match`] returns for
 /// the same seed and dealer, which is what keeps the m3, m5 and m6
@@ -253,14 +259,19 @@ where
     let mut events_buf: Vec<Event> = Vec::new();
 
     while !match_state.is_finished() && match_state.hands_played < max_hands {
-        let mut state = rules.new_hand(&match_state.scores, match_state.dealer, &mut chance);
+        let seated: Vec<Seat> = match_state.active_seats().to_vec();
+        let mut state = rules.new_hand(
+            &match_state.active_scores(),
+            match_state.hand_dealer(),
+            &mut chance,
+        );
 
         loop {
             if let Some(result) = rules.hand_result(&state) {
                 match_state.finish_hand(rules, &result);
                 let event = Event::HandEnded(result);
-                for player in players.iter_mut() {
-                    player.notify(&event);
+                for seat in &seated {
+                    players[seat.index() as usize].notify(&event);
                 }
                 break;
             }
@@ -282,15 +293,16 @@ where
                 "engine produced no legal actions mid-hand"
             );
 
-            let action = players[current.index() as usize].act(&obs, &actions_buf);
+            let acting = seated[current.index() as usize];
+            let action = players[acting.index() as usize].act(&obs, &actions_buf);
             decisions += 1;
 
             events_buf.clear();
             rules.apply(&mut state, action, &mut chance, &mut events_buf);
 
             for event in &events_buf {
-                for player in players.iter_mut() {
-                    player.notify(event);
+                for seat in &seated {
+                    players[seat.index() as usize].notify(event);
                 }
             }
         }
