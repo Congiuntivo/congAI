@@ -153,8 +153,13 @@ where
     }
 
     async fn run_one_hand(&mut self, hand_index: u32) -> Result<HandResult, ServerError> {
-        let dealer = self.match_state.dealer;
-        let starting_scores = self.match_state.scores.clone();
+        // The hand is dealt only to the seats still at the table, so
+        // both the dealer and the score line are hand-relative (C5).
+        // The log records exactly what `new_hand` was given, which is
+        // what `conga_core::replay` needs to reproduce the hand.
+        let seated: Vec<Seat> = self.match_state.active_seats().to_vec();
+        let dealer = self.match_state.hand_dealer();
+        let starting_scores = self.match_state.active_scores();
 
         self.log.write_record(&MatchLogRecord::HandHeader {
             index: hand_index,
@@ -177,28 +182,34 @@ where
             let mut legal = ActionList::new();
             self.rules.legal_actions(&state, &mut legal);
 
-            // Build one observation per seat, broadcast each, then prompt
-            // the current seat.
-            let seats_count = self.match_state.seats_count;
-            let mut observations = Vec::with_capacity(seats_count as usize);
-            for s in 0..seats_count {
+            // Build one observation per seat in the hand, send each to
+            // the table seat holding it, then prompt the current seat.
+            // Eliminated seats are not in the hand and get nothing but
+            // the broadcast events below.
+            let mut observations = Vec::with_capacity(seated.len());
+            for s in 0..seated.len() as u8 {
                 observations.push(self.rules.observe(&state, Seat::new(s)));
             }
-            let current_seat = observations[0].current_seat;
-            for (idx, obs) in observations.into_iter().enumerate() {
-                self.transports[idx]
+            let hand_current = observations[0].current_seat;
+            let acting = self.match_state.table_seat(hand_current);
+            for (hand_seat, obs) in observations.into_iter().enumerate() {
+                self.transports[seated[hand_seat].index() as usize]
                     .send(ServerToClient::Observe {
                         turn,
                         observation: obs,
                     })
                     .await?;
             }
-            self.send_await_action(current_seat, &legal).await?;
+            self.send_await_action(acting, &legal).await?;
 
-            let action = self.recv_action(current_seat, turn, &legal).await?;
+            let action = self.recv_action(acting, turn, &legal).await?;
 
+            // Hand-level log records are hand-relative throughout:
+            // `HandHeader`'s dealer and scores, `HandResult`'s points and
+            // closer, and this seat. Match-level records (`MatchHeader`,
+            // `MatchEnd`) use table seats.
             self.log.write_record(&MatchLogRecord::Action {
-                seat: current_seat,
+                seat: hand_current,
                 turn,
                 action: action.clone(),
             })?;

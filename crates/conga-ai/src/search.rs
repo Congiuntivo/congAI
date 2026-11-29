@@ -39,6 +39,7 @@ use crate::belief::BeliefTracker;
 use crate::close_helpers::own_close_delta;
 use crate::encoding;
 use crate::equity::committed_table;
+use crate::eval::BaselineAgent;
 use crate::greedy::GreedyPlayer;
 use crate::player::Player;
 use crate::value_model::ValueModel;
@@ -59,6 +60,17 @@ pub enum RolloutPolicy {
     /// that the ladder-top agents actually use, matching the value
     /// head's training distribution.
     CleanSplit,
+    /// A frozen ladder agent, named as for [`crate::BaselineAgent::from_name`],
+    /// driving every seat in the rollout. This is what turns `SearchPlayer`
+    /// into a best-response probe against that agent (D64): the search no
+    /// longer assumes a greedy opponent, it assumes the opponent it is
+    /// actually facing.
+    ///
+    /// A fresh copy per seat is built at the top of each rollout and fed
+    /// the rollout's own events, so each copy tracks the world it plays
+    /// in and nothing leaks between rollouts. Naming a search agent here
+    /// would nest a search inside every rollout and is not worth doing.
+    Frozen(&'static str),
 }
 
 /// What produces the value at a rollout leaf. `Greedy` plays the rollout
@@ -175,7 +187,7 @@ impl SearchPlayer {
     }
 
     fn ensure_belief(&mut self, obs: &Observation) {
-        if self.belief.is_none() {
+        if self.belief.as_ref().is_none_or(|b| !b.fits(obs)) {
             let mut b = BeliefTracker::new(obs.own_seat, obs.hand_sizes.len() as u8);
             for e in self.pending_events.drain(..) {
                 b.notify(&e);
@@ -218,6 +230,20 @@ impl SearchPlayer {
         let mut legal = ActionList::new();
         let mut events = Vec::new();
         let mut ply: u32 = 0;
+        // One frozen copy per seat, built here so each rollout starts the
+        // opponent model from scratch. Empty for every other policy.
+        let mut frozen: Vec<BaselineAgent> = match self.rollout_policy {
+            RolloutPolicy::Frozen(name) => {
+                let base = chance.rng.next_u64();
+                (0..state.seats_count)
+                    .map(|i| {
+                        BaselineAgent::from_name(name, base.wrapping_add(i as u64))
+                            .expect("frozen rollout policy names a known agent")
+                    })
+                    .collect()
+            }
+            _ => Vec::new(),
+        };
         loop {
             if let Some(result) = self.rules.hand_result(&state) {
                 match result.terminal {
@@ -269,9 +295,17 @@ impl SearchPlayer {
                         base
                     }
                 }
+                RolloutPolicy::Frozen(_) => {
+                    frozen[state.current_seat.index() as usize].act(&obs, &legal)
+                }
             };
             events.clear();
             self.rules.apply(&mut state, action, chance, &mut events);
+            for event in &events {
+                for f in frozen.iter_mut() {
+                    f.notify(event);
+                }
+            }
             ply += 1;
         }
     }
@@ -457,6 +491,25 @@ mod tests {
         let expected = greedy.act(&obs, &legal);
         assert_eq!(got, expected);
         assert_eq!(got, lay);
+    }
+
+    #[test]
+    fn frozen_rollout_policy_plays_rollouts_with_the_named_agent() {
+        let rules = StandardConga::default();
+        let mut c = chance(11);
+        let state = rules.new_hand(&[0, 0], Seat::new(0), &mut c);
+        let obs = rules.observe(&state, state.current_seat);
+        let mut legal = ActionList::new();
+        rules.legal_actions(&state, &mut legal);
+
+        let mut player = SearchPlayer::new(2, 99)
+            .with_rollout_policy(RolloutPolicy::Frozen("clean-split-close"));
+        let action = player.act(&obs, &legal);
+        assert!(
+            legal.iter().any(|a| a == &action),
+            "frozen-rollout search returned non-legal action {action:?}"
+        );
+        assert_eq!(player.rollouts(), 2 * legal.len() as u64);
     }
 
     #[test]

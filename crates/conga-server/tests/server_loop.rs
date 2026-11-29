@@ -115,6 +115,93 @@ async fn random_vs_random_match_terminates_with_a_winner() {
     assert_eq!(final_state.dealer, Seat::new(expected_dealer));
 }
 
+/// The server orchestrator side of C5 / D60: as seats are eliminated
+/// the next hand is dealt to fewer seats, which shows up in the log as a
+/// shrinking `HandHeader.starting_scores`. Also pins that every
+/// `HandResult` carries one entry per seat that played the hand, which
+/// is what `MatchState::finish_hand` asserts on, and that the hand's
+/// dealer is hand-relative so a replay can reproduce it.
+#[tokio::test(flavor = "current_thread")]
+async fn a_four_seat_match_is_dealt_to_a_shrinking_table() {
+    let mut server_ends = Vec::new();
+    let mut clients = Vec::new();
+    for seat in 0..4u64 {
+        let (s, c) = in_memory_pair();
+        server_ends.push(s);
+        clients.push(tokio::spawn(run_random_client(c, 0x1111_1111 * (seat + 1))));
+    }
+    let log = VecLog::default();
+
+    let mut server = GameServer::new(
+        StandardConga::default(),
+        4,
+        Seat::new(0),
+        server_ends,
+        0xD15EA5E,
+        log.clone(),
+    );
+
+    server.run().await.expect("server run");
+    for client in clients {
+        client.await.unwrap();
+    }
+
+    let final_state = server.match_state();
+    match final_state.status {
+        MatchStatus::Winner(_) => {}
+        other => panic!("expected a Winner, got {other:?}"),
+    }
+    assert_eq!(
+        final_state.scores.iter().filter(|s| **s <= 100).count(),
+        1,
+        "exactly one seat is left under the limit: {:?}",
+        final_state.scores
+    );
+
+    // Walk the log pairing each HandHeader with the HandResult that
+    // closed it.
+    let records = log.records();
+    let mut seats_per_hand = Vec::new();
+    let mut open: Option<usize> = None;
+    for rec in &records {
+        match rec {
+            MatchLogRecord::HandHeader {
+                dealer,
+                starting_scores,
+                ..
+            } => {
+                assert!(
+                    (dealer.index() as usize) < starting_scores.len(),
+                    "dealer {} outside a {}-seat hand",
+                    dealer.index(),
+                    starting_scores.len()
+                );
+                open = Some(starting_scores.len());
+                seats_per_hand.push(starting_scores.len());
+            }
+            MatchLogRecord::HandResult { result } => {
+                assert_eq!(
+                    Some(result.points.len()),
+                    open,
+                    "a hand's result must score exactly the seats it was dealt to"
+                );
+                open = None;
+            }
+            _ => {}
+        }
+    }
+
+    assert_eq!(seats_per_hand.first(), Some(&4), "the first hand is full");
+    assert!(
+        seats_per_hand.windows(2).all(|w| w[0] >= w[1]),
+        "table sizes {seats_per_hand:?} should never grow"
+    );
+    assert!(
+        seats_per_hand.last().is_some_and(|n| *n < 4),
+        "the match should end on a shrunken table: {seats_per_hand:?}"
+    );
+}
+
 /// A scripted-first-action client: the client whose first `AwaitAction`
 /// gets the forbidden action [`send_first`] sends it, then reverts to a
 /// random strategy. Lets us verify the server rejects an illegal action.

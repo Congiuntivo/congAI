@@ -3,6 +3,7 @@ use std::path::PathBuf;
 
 use clap::{Parser, Subcommand};
 
+use conga_ai::BaselineAgent;
 use conga_cli::{
     build_equity, counterfactual_sweep, debug_hand, eval, mine_disagreements, play, replay,
     self_play_batch, validate_tactic,
@@ -44,7 +45,7 @@ enum Command {
         #[arg(long, default_value = "french", value_parser = ["french", "spanish", "f", "s"])]
         suits: String,
         /// Opponent agent: `random`, `greedy`, `rule-based`, `search`, `score-aware`, `clean-split-close` or `policy`.
-        #[arg(long, default_value = "random", value_parser = ["random", "greedy", "rule-based", "search", "score-aware", "clean-split-close", "policy", "search-cs"])]
+        #[arg(long, default_value = "random", value_parser = clap::builder::PossibleValuesParser::new(BaselineAgent::names()))]
         ai: String,
         /// Belief-samples per decision for the `search` agent. Ignored
         /// by the other agents.
@@ -150,10 +151,10 @@ enum Command {
     /// Head-to-head evaluation of two baseline agents.
     Eval {
         /// First agent: `random`, `greedy`, `rule-based`, `search`, `score-aware`, `clean-split-close` or `policy`.
-        #[arg(long = "a", value_parser = ["random", "greedy", "rule-based", "search", "score-aware", "clean-split-close", "policy", "search-cs"])]
+        #[arg(long = "a", value_parser = clap::builder::PossibleValuesParser::new(BaselineAgent::names()))]
         agent_a: String,
         /// Second agent.
-        #[arg(long = "b", value_parser = ["random", "greedy", "rule-based", "search", "score-aware", "clean-split-close", "policy", "search-cs"])]
+        #[arg(long = "b", value_parser = clap::builder::PossibleValuesParser::new(BaselineAgent::names()))]
         agent_b: String,
         /// Number of matches to play (rounded up to the nearest even
         /// number so every chance stream is run with seats swapped).
@@ -166,6 +167,13 @@ enum Command {
         /// by the other agents.
         #[arg(long, default_value_t = 50)]
         samples: u32,
+        /// Seats at the table. At 2 this is a head-to-head over paired
+        /// deals; at 3 or 4 it is the rotation protocol, with one copy
+        /// of `--a` among a field of `--b` moved through every seat
+        /// (D63). `score-aware` and `clean-split-close` are refused
+        /// above 2 seats (D62).
+        #[arg(long, default_value_t = 2, value_parser = clap::value_parser!(u8).range(2..=4))]
+        players: u8,
     },
 }
 
@@ -317,16 +325,36 @@ fn main() {
             games,
             seed,
             samples,
+            players,
         } => {
-            let opts = eval::EvalOptions {
-                agent_a,
-                agent_b,
-                games,
-                seed,
-                samples,
-            };
             let stdout = std::io::stdout().lock();
-            if let Err(e) = eval::run(opts, stdout) {
+            let result = if players == 2 {
+                eval::run(
+                    eval::EvalOptions {
+                        agent_a,
+                        agent_b,
+                        games,
+                        seed,
+                        samples,
+                    },
+                    stdout,
+                )
+                .map(|_| ())
+            } else {
+                eval::run_rotation(
+                    eval::RotationOptions {
+                        solo: agent_a,
+                        field: agent_b,
+                        seats: players,
+                        games,
+                        seed,
+                        samples,
+                    },
+                    stdout,
+                )
+                .map(|_| ())
+            };
+            if let Err(e) = result {
                 eprintln!("error: {e}");
                 std::process::exit(1);
             }
