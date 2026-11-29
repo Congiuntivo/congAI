@@ -28,7 +28,12 @@
       "Bash(git tag:*)",
       "Bash(git --no-pager log:*)",
       "Bash(git --no-pager diff:*)",
-      "Bash(git --no-pager show:*)"
+      "Bash(git --no-pager show:*)",
+      "Bash(git rev-list:*)",
+      "Bash(./target/release/conga-cli:*)",
+      "Bash(journalctl:*)",
+      "mcp__claude_ai_Claude_Docs__read",
+      "mcp__claude_ai_Claude_Docs__guide"
     ],
     "deny": [
       "Bash(git push:*)",
