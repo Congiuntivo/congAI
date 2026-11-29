@@ -9,10 +9,12 @@
 //! milestone, so it gets measured first.
 //!
 //! Hands are driven directly through `new_hand` → `legal_actions` →
-//! `act` → `apply` with no `MatchState` and no eval harness, so this
-//! file depends on nothing built in the later slices. The match-level
-//! measurement below runs on the *current* (pre-C5) behaviour where an
-//! eliminated seat keeps playing, which is what slice 3 replaces.
+//! `act` → `apply` with no `MatchState` and no eval harness, so the
+//! hand-level measurements depend on nothing built in the later slices.
+//! The match-level measurement needs `MatchState` to know who is still at
+//! the table, so it deals each hand to the active seats; it was written
+//! against the pre-C5 behaviour where an eliminated seat kept playing and
+//! was moved onto the C5 mappings when slice 3 landed them.
 
 use conga_ai::{GreedyPlayer, Player};
 use conga_core::{
@@ -151,7 +153,7 @@ fn measure_match_length_by_seat_count() {
     let rules = StandardConga::default();
     const MATCHES: u32 = 200;
 
-    println!("\n== match-level, {MATCHES} matches per seat count, greedy, pre-C5 ==");
+    println!("\n== match-level, {MATCHES} matches per seat count, greedy ==");
     println!("seats  finished%  mean hands  mean actions  hands/s");
     for seats in 2u8..=4 {
         let mut finished = 0u32;
@@ -163,11 +165,12 @@ fn measure_match_length_by_seat_count() {
             let mut chance = RandomChance::new(ChaCha8Rng::seed_from_u64(seed as u64));
             let mut match_state = MatchState::new(seats, Seat::new(0));
             while !match_state.is_finished() && match_state.hands_played < MAX_HANDS {
+                let active = match_state.active_scores();
                 let (stats, result) = play_hand(
                     &rules,
-                    seats,
-                    &match_state.scores,
-                    match_state.dealer,
+                    active.len() as u8,
+                    &active,
+                    match_state.hand_dealer(),
                     &mut chance,
                 );
                 total_actions += stats.actions as u64;
