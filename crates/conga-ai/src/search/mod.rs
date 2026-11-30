@@ -18,5 +18,5 @@
 pub mod ismcts;
 pub mod pimc;
 
-pub use ismcts::{DEFAULT_C_PUCT, DEFAULT_ISMCTS_ITERATIONS, IsmctsPlayer};
-pub use pimc::{DEFAULT_LEAF_DEPTH, LeafEvaluator, RolloutPolicy, SearchPlayer};
+pub use ismcts::{DEFAULT_C_PUCT, DEFAULT_ISMCTS_ITERATIONS, IsmctsPlayer, IsmctsSearch};
+pub use pimc::{DEFAULT_LEAF_DEPTH, LeafEvaluator, PimcSearch, RolloutPolicy, SearchPlayer};

@@ -14,13 +14,18 @@ use rand_chacha::ChaCha8Rng;
 use rand_core::SeedableRng;
 
 use crate::candidates::{CleanSplitCloseWrapper, DEFAULT_CLEAN_SPLIT_SAMPLES};
+use crate::composed::ComposedPlayer;
 use crate::greedy::GreedyPlayer;
 use crate::player::Player;
+use crate::plug::leaf::RolloutLeaf;
+use crate::plug::prior::UniformPrior;
 use crate::policy::PolicyPlayer;
 use crate::random::RandomPlayer;
 use crate::rule_based::RuleBasedPlayer;
 use crate::score_aware::{DEFAULT_SCORE_AWARE_SAMPLES, ScoreAwarePlayer};
-use crate::search::{RolloutPolicy, SearchPlayer};
+use crate::search::{
+    DEFAULT_ISMCTS_ITERATIONS, IsmctsSearch, PimcSearch, RolloutPolicy, SearchPlayer,
+};
 use crate::value_model::committed_v1;
 use std::sync::Arc;
 
@@ -645,6 +650,12 @@ pub enum BaselineAgent {
     /// Policy clone of the ladder-top agents using the committed m7
     /// policy model (slice 5c). One NN forward per decision, no search.
     Policy(Box<PolicyPlayer>),
+    /// Anything built from the m9 plug surface (D66): a `ComposedPlayer`
+    /// with some choice of search, leaf and prior behind a `Box<dyn
+    /// Player>`. Current `from_name` entries: `ismcts`, `ismcts-cs`,
+    /// `ismcts-gr`, `pimc-plug`, `pimc-plug-cs`. A.3 adds file-backed
+    /// configs for arbitrary (search, leaf, prior) triples.
+    Configured(Box<dyn Player>),
 }
 
 /// Default number of belief-sampled worlds the search expands per act
@@ -713,6 +724,47 @@ impl BaselineAgent {
                 SearchPlayer::new(samples, seed)
                     .with_rollout_policy(RolloutPolicy::Frozen("clean-split-close")),
             ))),
+            // m9 plug-surface shortcuts (D66). "ismcts" and "ismcts-cs"
+            // are the primary Phase A references; the rest are available
+            // for ablations. `samples` is ignored by the ISMCTS variants
+            // (their budget is the iteration count, hard-wired to
+            // `DEFAULT_ISMCTS_ITERATIONS`); A.3's `bench-agent` CLI will
+            // expose the budget as a config knob.
+            "ismcts" => Some(BaselineAgent::Configured(Box::new(ComposedPlayer::new(
+                seed,
+                IsmctsSearch::new(DEFAULT_ISMCTS_ITERATIONS),
+                RolloutLeaf::new(RolloutPolicy::CleanSplit),
+                UniformPrior::new(),
+            )))),
+            "ismcts-cs" => Some(BaselineAgent::Configured(Box::new(ComposedPlayer::new(
+                seed,
+                IsmctsSearch::new(DEFAULT_ISMCTS_ITERATIONS),
+                RolloutLeaf::new(RolloutPolicy::CleanSplit),
+                UniformPrior::new(),
+            )))),
+            "ismcts-gr" => Some(BaselineAgent::Configured(Box::new(ComposedPlayer::new(
+                seed,
+                IsmctsSearch::new(DEFAULT_ISMCTS_ITERATIONS),
+                RolloutLeaf::new(RolloutPolicy::Greedy),
+                UniformPrior::new(),
+            )))),
+            // `pimc-plug` and `pimc-plug-cs` go through the composed
+            // player with `PimcSearch`. They are byte-equivalent to
+            // `search` and `search-cs` respectively (equivalence tests
+            // in `tests/compose_equivalence.rs` pin this), and useful
+            // as ablation anchors on the plug surface itself.
+            "pimc-plug" => Some(BaselineAgent::Configured(Box::new(ComposedPlayer::new(
+                seed,
+                PimcSearch::new(samples),
+                RolloutLeaf::new(RolloutPolicy::Greedy),
+                UniformPrior::new(),
+            )))),
+            "pimc-plug-cs" => Some(BaselineAgent::Configured(Box::new(ComposedPlayer::new(
+                seed,
+                PimcSearch::new(samples),
+                RolloutLeaf::new(RolloutPolicy::CleanSplit),
+                UniformPrior::new(),
+            )))),
             _ => None,
         }
     }
@@ -742,6 +794,11 @@ impl BaselineAgent {
             "policy",
             "search-cs",
             "search-br",
+            "ismcts",
+            "ismcts-cs",
+            "ismcts-gr",
+            "pimc-plug",
+            "pimc-plug-cs",
         ]
     }
 }
@@ -756,6 +813,7 @@ impl Player for BaselineAgent {
             BaselineAgent::ScoreAware(p) => p.act(obs, legal),
             BaselineAgent::CleanSplitClose(p) => p.act(obs, legal),
             BaselineAgent::Policy(p) => p.act(obs, legal),
+            BaselineAgent::Configured(p) => p.act(obs, legal),
         }
     }
 
@@ -768,6 +826,7 @@ impl Player for BaselineAgent {
             BaselineAgent::ScoreAware(p) => p.notify(event),
             BaselineAgent::CleanSplitClose(p) => p.notify(event),
             BaselineAgent::Policy(p) => p.notify(event),
+            BaselineAgent::Configured(p) => p.notify(event),
         }
     }
 }

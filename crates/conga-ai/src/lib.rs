@@ -10,6 +10,7 @@ pub mod action_encoding;
 pub mod belief;
 pub mod candidates;
 pub mod close_helpers;
+pub mod composed;
 pub mod counterfactual;
 pub mod dataset;
 pub mod disagreement;
@@ -20,6 +21,7 @@ pub mod eval;
 pub mod features;
 pub mod greedy;
 pub mod player;
+pub mod plug;
 pub mod policy;
 pub mod random;
 pub mod rule_based;
@@ -30,6 +32,7 @@ pub mod value_model;
 
 pub use belief::BeliefTracker;
 pub use candidates::{CleanSplitCloseWrapper, DEFAULT_CLEAN_SPLIT_SAMPLES};
+pub use composed::ComposedPlayer;
 pub use counterfactual::{
     CounterfactualRow, CounterfactualSweep, ProbeTarget, probe_position, sweep as sweep_probes,
     write_json as write_counterfactual_json,
@@ -51,11 +54,13 @@ pub use eval::{
 pub use features::{Features, extract as extract_features};
 pub use greedy::GreedyPlayer;
 pub use player::Player;
+pub use plug::{ActionPrior, LeafEvaluator, PolicyNetPrior, RolloutLeaf, Search, UniformPrior};
 pub use random::RandomPlayer;
 pub use rule_based::RuleBasedPlayer;
 pub use score_aware::{DEFAULT_SCORE_AWARE_SAMPLES, ScoreAwarePlayer};
 pub use search::{
-    DEFAULT_C_PUCT, DEFAULT_ISMCTS_ITERATIONS, IsmctsPlayer, RolloutPolicy, SearchPlayer,
+    DEFAULT_C_PUCT, DEFAULT_ISMCTS_ITERATIONS, IsmctsPlayer, IsmctsSearch, PimcSearch,
+    RolloutPolicy, SearchPlayer,
 };
 pub use validation::{DEFAULT_PAIRS_PER_GATE, ValidationReport, validate_tactic};
 pub use value_model::{Activation, Layer, SCHEMA_VERSION, ValueModel, ValueModelError};

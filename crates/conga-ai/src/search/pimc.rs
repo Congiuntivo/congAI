@@ -42,7 +42,14 @@ use crate::equity::committed_table;
 use crate::eval::BaselineAgent;
 use crate::greedy::GreedyPlayer;
 use crate::player::Player;
+use crate::plug::prior::ActionPrior;
+use crate::plug::search::Search;
 use crate::value_model::ValueModel;
+// Note: the plug `LeafEvaluator` trait is fully qualified in `PimcSearch`
+// below to avoid shadowing the local `LeafEvaluator` enum, which stays
+// put as the m7 scaffolding selector for `SearchPlayer`'s depth-D value
+// path (D55/D56). Phase B's value-head leaf lands through the trait,
+// not through this enum.
 
 /// Which policy drives both seats inside a rollout.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -376,6 +383,76 @@ impl Player for SearchPlayer {
             Some(b) => b.notify(event),
             None => self.pending_events.push(event.clone()),
         }
+    }
+}
+
+/// PIMC `Search` impl for the plug surface (D66). Stateless apart from
+/// the sample budget: the belief tracker, the master RNG, the leaf
+/// evaluator and the prior are all owned by the composed player and
+/// handed in each `choose` call.
+///
+/// RNG discipline matches `SearchPlayer::act`: for every (sample,
+/// action) a `sub_seed` is drawn from the master `rng`, a sub-chance is
+/// built from it, the root action is applied through that sub-chance
+/// and the same sub-chance is handed to the leaf. Equivalence tests
+/// pin this (see `tests/compose_equivalence.rs`). PIMC does not read
+/// the action prior; the parameter is in the trait signature because
+/// other `Search` impls (ISMCTS, PolicyOnly) do, and keeping the
+/// signatures identical is the point of the plug surface.
+#[derive(Debug, Clone)]
+pub struct PimcSearch {
+    samples: u32,
+}
+
+impl PimcSearch {
+    pub fn new(samples: u32) -> Self {
+        PimcSearch { samples }
+    }
+
+    pub fn samples(&self) -> u32 {
+        self.samples
+    }
+}
+
+impl Search for PimcSearch {
+    fn choose(
+        &mut self,
+        rules: &StandardConga,
+        obs: &Observation,
+        belief: &BeliefTracker,
+        legal: &[Action],
+        leaf: &mut dyn crate::plug::leaf::LeafEvaluator,
+        _prior: &dyn ActionPrior,
+        rng: &mut ChaCha8Rng,
+    ) -> Action {
+        if legal.len() == 1 {
+            return legal[0].clone();
+        }
+        if obs.phase == Phase::Showdown {
+            return GreedyPlayer.act(obs, legal);
+        }
+
+        let mut values = vec![0f64; legal.len()];
+        for _ in 0..self.samples {
+            let sample = belief.sample_state(rng, obs, rules);
+            for (i, action) in legal.iter().enumerate() {
+                let mut sim = sample.clone();
+                let sub_seed = rng.next_u64();
+                let mut sim_chance = RandomChance::new(ChaCha8Rng::seed_from_u64(sub_seed));
+                let mut events = Vec::new();
+                rules.apply(&mut sim, action.clone(), &mut sim_chance, &mut events);
+                let v = leaf.evaluate(rules, sim, obs.own_seat, &mut sim_chance, belief);
+                values[i] += v;
+            }
+        }
+
+        let mut best = 0;
+        for i in 1..legal.len() {
+            if values[i] > values[best] {
+                best = i;
+            }
+        }
+        legal[best].clone()
     }
 }
 

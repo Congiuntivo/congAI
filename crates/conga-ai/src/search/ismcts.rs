@@ -58,6 +58,9 @@ use crate::equity::committed_table;
 use crate::eval::BaselineAgent;
 use crate::greedy::GreedyPlayer;
 use crate::player::Player;
+use crate::plug::leaf::LeafEvaluator;
+use crate::plug::prior::ActionPrior;
+use crate::plug::search::Search;
 use crate::search::pimc::RolloutPolicy;
 
 /// Default per-decision iteration budget. 500 matches the m7 PIMC cost
@@ -522,6 +525,217 @@ impl Player for IsmctsPlayer {
             None => self.pending_events.push(event.clone()),
         }
     }
+}
+
+/// ISMCTS `Search` impl for the plug surface (D66). Holds the per-decision
+/// iteration budget and the PUCT constant; everything else (belief tracker,
+/// master RNG, leaf, prior, rules) is handed in each `choose` call.
+///
+/// RNG discipline mirrors `IsmctsPlayer::iterate`: for every iteration a
+/// `sub_seed` is drawn from the master RNG, a sub-chance is built from it,
+/// descent apply operations use that sub-chance, and the same sub-chance is
+/// handed to the leaf at the expansion leaf. Equivalence tests pin this.
+///
+/// Mid-descent terminals (hand ends before the expansion point) are not
+/// counted on the search; `leaf.rollouts()` only sees expansion-leaf
+/// rollouts. The old `IsmctsPlayer::rollouts` getter sums both, so a
+/// future consolidation slice can revive full parity by routing all
+/// terminal encounters through the leaf. Not needed for the A.2 action
+/// equivalence contract.
+#[derive(Debug, Clone)]
+pub struct IsmctsSearch {
+    iterations: u32,
+    c_puct: f32,
+}
+
+impl IsmctsSearch {
+    pub fn new(iterations: u32) -> Self {
+        IsmctsSearch {
+            iterations,
+            c_puct: DEFAULT_C_PUCT,
+        }
+    }
+
+    pub fn with_c_puct(mut self, c: f32) -> Self {
+        self.c_puct = c;
+        self
+    }
+
+    pub fn iterations(&self) -> u32 {
+        self.iterations
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn iterate(
+        &self,
+        rules: &StandardConga,
+        tree: &mut Tree,
+        root_state: State,
+        own_seat: Seat,
+        rng: &mut ChaCha8Rng,
+        leaf: &mut dyn LeafEvaluator,
+        belief: &BeliefTracker,
+    ) {
+        let mut state = root_state;
+        let mut path_nodes: Vec<usize> = vec![tree.root_idx()];
+        let mut path_actions: Vec<(usize, Action)> = Vec::new();
+
+        let mut legal = ActionList::new();
+        let mut events = Vec::new();
+        let sub_seed = rng.next_u64();
+        let mut chance = RandomChance::new(ChaCha8Rng::seed_from_u64(sub_seed));
+
+        let value: f64 = loop {
+            if let Some(result) = rules.hand_result(&state) {
+                break score_terminal(&state, &result, own_seat);
+            }
+            if matches!(state.phase, Phase::Showdown) {
+                break leaf.evaluate(rules, state.clone(), own_seat, &mut chance, belief);
+            }
+
+            legal.clear();
+            rules.legal_actions(&state, &mut legal);
+            if legal.is_empty() {
+                break if state.seats_count == 2 { 0.5 } else { 0.0 };
+            }
+
+            let current = *path_nodes.last().expect("path_nodes always holds the root");
+            let unexpanded = first_unexpanded(&legal, &tree.nodes[current].children);
+
+            match unexpanded {
+                Some(action) => {
+                    events.clear();
+                    rules.apply(&mut state, action.clone(), &mut chance, &mut events);
+                    let acting_at_child = state.current_seat;
+                    let child_idx = tree.add_node(acting_at_child);
+                    tree.nodes[current].children.insert(
+                        action.clone(),
+                        Edge {
+                            visits: 0,
+                            total_value: 0.0,
+                            child: Some(child_idx),
+                        },
+                    );
+                    path_actions.push((current, action));
+                    path_nodes.push(child_idx);
+                    break leaf.evaluate(rules, state.clone(), own_seat, &mut chance, belief);
+                }
+                None => {
+                    let action = select_puct(tree, current, &legal, own_seat, self.c_puct);
+                    let child_idx = tree.nodes[current]
+                        .children
+                        .get(&action)
+                        .and_then(|e| e.child)
+                        .expect("selected action has a child from a prior expansion");
+                    events.clear();
+                    rules.apply(&mut state, action.clone(), &mut chance, &mut events);
+                    path_actions.push((current, action));
+                    path_nodes.push(child_idx);
+                }
+            }
+        };
+
+        for &n in &path_nodes {
+            tree.nodes[n].visits += 1;
+        }
+        for (n, a) in &path_actions {
+            let edge = tree.nodes[*n]
+                .children
+                .get_mut(a)
+                .expect("edge inserted at expansion or earlier");
+            edge.visits += 1;
+            edge.total_value += value;
+        }
+    }
+}
+
+impl Search for IsmctsSearch {
+    fn choose(
+        &mut self,
+        rules: &StandardConga,
+        obs: &Observation,
+        belief: &BeliefTracker,
+        legal: &[Action],
+        leaf: &mut dyn LeafEvaluator,
+        _prior: &dyn ActionPrior,
+        rng: &mut ChaCha8Rng,
+    ) -> Action {
+        if legal.len() == 1 {
+            return legal[0].clone();
+        }
+        if obs.phase == Phase::Showdown {
+            return GreedyPlayer.act(obs, legal);
+        }
+
+        let mut tree = Tree::with_root(obs.own_seat);
+        for _ in 0..self.iterations {
+            let sample = belief.sample_state(rng, obs, rules);
+            self.iterate(rules, &mut tree, sample, obs.own_seat, rng, leaf, belief);
+        }
+
+        let root = &tree.nodes[tree.root_idx()];
+        let mut best_idx = 0usize;
+        let mut best_visits: i64 = -1;
+        for (i, a) in legal.iter().enumerate() {
+            let visits = root.children.get(a).map(|e| e.visits as i64).unwrap_or(-1);
+            if visits > best_visits {
+                best_visits = visits;
+                best_idx = i;
+            }
+        }
+        legal[best_idx].clone()
+    }
+}
+
+/// Free-function equivalent of `IsmctsPlayer::score_terminal`. Shared by
+/// `IsmctsSearch::iterate` because the two live in the same module.
+fn score_terminal(state: &State, result: &HandResult, own_seat: Seat) -> f64 {
+    let own_idx = own_seat.index() as usize;
+    if state.seats_count == 2 {
+        let opp_idx = 1 - own_idx;
+        let own_total = state.scores[own_idx] + result.points[own_idx];
+        let opp_total = state.scores[opp_idx] + result.points[opp_idx];
+        committed_table().lookup(own_total, opp_total) as f64
+    } else {
+        // 3-to-4 player raw-points scalar. `opp_weight = 0` in the search
+        // path; 3-4P search is behind the equity-free ladder gate (D62).
+        let own_points = result.points[own_idx] as f64;
+        -own_points
+    }
+}
+
+/// Free-function PUCT. Mirrors `IsmctsPlayer::select_puct` byte-for-byte
+/// so `IsmctsSearch` and `IsmctsPlayer` pick identical actions at a node
+/// with identical tree state.
+fn select_puct(tree: &Tree, node: usize, legal: &[Action], own_seat: Seat, c_puct: f32) -> Action {
+    let acting = tree.nodes[node].acting_seat;
+    let own_turn = acting == own_seat;
+    let parent_visits = tree.nodes[node].visits.max(1) as f32;
+    let sqrt_n = parent_visits.sqrt();
+    let prior = 1.0_f32 / legal.len() as f32;
+
+    let mut best_idx = 0usize;
+    let mut best_score = f32::NEG_INFINITY;
+    for (i, action) in legal.iter().enumerate() {
+        let edge = tree.nodes[node]
+            .children
+            .get(action)
+            .expect("select_puct called with every legal action already in the tree");
+        let n_a = edge.visits as f32;
+        let q_own = if edge.visits == 0 {
+            0.5
+        } else {
+            (edge.total_value / edge.visits as f64) as f32
+        };
+        let q_for_actor = if own_turn { q_own } else { -q_own };
+        let exploration = c_puct * prior * sqrt_n / (1.0 + n_a);
+        let score = q_for_actor + exploration;
+        if score > best_score {
+            best_score = score;
+            best_idx = i;
+        }
+    }
+    legal[best_idx].clone()
 }
 
 #[cfg(test)]
