@@ -1,0 +1,24 @@
+[package]
+name = "conga-wasm"
+version = "0.0.0"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+conga-core = { path = "../conga-core" }
+conga-rules = { path = "../conga-rules" }
+# Turn off conga-ai's heavy defaults: `conga-server` (tokio) and `rayon`
+# do not compile for `wasm32-unknown-unknown` (D77, D83). The WASM
+# bundle only needs the agents + `BaselineAgent::from_name`.
+conga-ai = { path = "../conga-ai", default-features = false }
+rand_chacha = { workspace = true }
+rand_core = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+serde-wasm-bindgen = { workspace = true }
+wasm-bindgen = { workspace = true }

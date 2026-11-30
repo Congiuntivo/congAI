@@ -32,3 +32,6 @@ build/
 
 # Zola build output (m11 web hub)
 /web/public/
+
+# wasm-pack output
+/crates/conga-wasm/pkg/

@@ -571,7 +571,7 @@ mod tests {
     #[test]
     #[ignore = "slow (full matches, ~minutes debug / ~tens of seconds release); run with --release --ignored"]
     fn value_search_toy_beats_random() {
-        use crate::eval::run_paired;
+        use crate::eval_harness::run_paired;
         use crate::random::RandomPlayer;
 
         let rules = StandardConga::default();

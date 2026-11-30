@@ -314,9 +314,10 @@ One Cargo workspace holds the Rust crates, and one Python package sits beside it
 | `conga-server` | Rust | Seats, turn loop, match scores, event log, transports | `tokio`, later `axum` with its `ws` feature |
 | `conga-tui` | Rust | Terminal client | `ratatui`, `crossterm` |
 | `conga-cli` | Rust | Tournaments, evaluation runs, log export | `clap`, `rayon` |
+| `conga-wasm` | Rust | WASM bindings over `conga-core` + `conga-rules` + the WASM-safe slice of `conga-ai`. Hosts the browser-side engine for the m11 web hub (D77) | `wasm-bindgen`, `serde-wasm-bindgen` |
 | `conga-py` | Rust | Python bindings for the core and the AI | `pyo3`, `maturin` |
 | `conga-lab` | Python | Training, explanation tools, notebooks | PyTorch, scikit-learn, polars, matplotlib |
-| Web client | Later | Browser GUI | `conga-core` compiled to WebAssembly with `wasm-bindgen` |
+| Web client | m11 | Browser GUI: static Zola site that loads `conga-wasm` and renders a keyboard-only `/play` (D76, D80) | Zola + the `conga-wasm` output above |
 
 Tests use `proptest` for the engine invariants, `insta` for golden games and `criterion` for the rollout benchmark.
 
