@@ -13,8 +13,12 @@
 //! the structural search fix shows up without any new networks; if it
 //! does not, D66's MO-ISMCTS fallback (A1) is the next step.
 //!
-//! Marked `#[ignore]`: both agents do 500 rollouts per decision, so a
-//! 1000-match run is slow. Run with
+//! Marked `#[ignore]`: both agents do ~500 rollouts per decision, which
+//! on CPU gives ~1 decision/sec per side. 100 paired deals sized at the
+//! reduced Phase A iteration budget (100 iters ISMCTS / 10 samples PIMC)
+//! is the next tractable measurement point; today's 500-iter / 50-sample
+//! shape is the full A.4 cost per cell and runs once the value-head leaf
+//! lands in Phase B. Run with
 //! `cargo test -p conga-ai --test ismcts_vs_pimc --release -- --ignored --nocapture`.
 
 use std::time::Instant;
@@ -35,10 +39,10 @@ const ISMCTS_ITERATIONS: u32 = 500;
 const PIMC_SAMPLES: u32 = 50;
 
 #[test]
-#[ignore = "slow (500 paired deals of PIMC+ISMCTS at matched budget; ~hours release). Run with --release --ignored --nocapture"]
+#[ignore = "slow (100 paired deals of PIMC+ISMCTS at full matched budget, ~20 CPU-hours on 1 core / ~2 h on 12 cores release). Run with --release --ignored --nocapture"]
 fn ismcts_beats_pimc_at_matched_budget() {
     let rules = StandardConga::default();
-    let pairs = 500;
+    let pairs = 100;
     let builder_a = move || {
         IsmctsPlayer::new(ISMCTS_ITERATIONS, ISMCTS_SEED)
             .with_rollout_policy(RolloutPolicy::CleanSplit)
