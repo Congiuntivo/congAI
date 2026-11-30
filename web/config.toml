@@ -1,0 +1,15 @@
+# Pinned to Zola 0.23.6 (slice 2, m11; D76). Bumps go in docs/decisions.md.
+base_url = "http://localhost:1111"
+title = "Conga AI"
+description = "A Rust engine and AI for Conga, the Uruguayan card game."
+default_language = "en"
+compile_sass = true
+minify_html = false
+# Markdown rendering: syntax highlighting is wired in slice 3 when real
+# tactic prose lands with code blocks.
+build_search_index = false
+
+[extra]
+# Agent roster for the `/play` picker. Grows as m7/m9 agents accept
+# (D80, D83); slice 2 does not render this yet.
+agents = ["random", "greedy", "rule-based", "score-aware", "clean-split-close"]

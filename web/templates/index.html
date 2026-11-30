@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+
+{% block content %}
+{% <pane label="0:readme" span="span-5"> %}
+<div>
+  <h1 class="pane-hero">Conga AI</h1>
+  <p>A Rust engine and AI for Conga, the Uruguayan card game. <span class="pane-sub">Explainable play, with tactics a person can actually use. This is the lab notebook.</span></p>
+</div>
+<p class="mono pane-sub" style="padding-top: 16px; border-top: 1px dashed var(--cg-ov);">
+  <span style="color: var(--cg-blue)">1</span> Play &nbsp;
+  <span style="color: var(--cg-blue)">2</span> Tactics &nbsp;
+  <span style="color: var(--cg-blue)">3</span> Research &nbsp;
+  <span style="color: var(--cg-blue)">4</span> GitHub
+</p>
+{% </pane> %}
+
+{% <pane label="1:play — preview" accent={true} span="span-7"> %}
+<pre class="mono" style="margin: 0; padding: 20px 24px; background: var(--cg-mantle); border-radius: 4px; font-size: 15px; line-height: 1.3; overflow-x: auto; white-space: pre; color: var(--cg-text);">opp: 8 cards           you 42 · opp 38
+
+&#9484;&#9472;&#9472;&#9472;&#9488;&#9484;&#9472;&#9472;&#9472;&#9488;&#9484;&#9472;&#9472;&#9472;&#9488;   &#9484;&#9472;&#9472;&#9472;&#9488;&#9484;&#9472;&#9472;&#9472;&#9488;&#9484;&#9472;&#9472;&#9472;&#9488;
+&#9474; 7 &#9474;&#9474; 8 &#9474;&#9474; 9 &#9474;   &#9474; Q &#9474;&#9474; K &#9474;&#9474; A &#9474;
+&#9474; <span style="color: var(--cg-red)">&#9830;</span>  &#9474;&#9474; <span style="color: var(--cg-red)">&#9830;</span>  &#9474;&#9474; <span style="color: var(--cg-red)">&#9830;</span>  &#9474;   &#9474; <span style="color: var(--cg-text)">&#9824;</span>  &#9474;&#9474; <span style="color: var(--cg-text)">&#9824;</span>  &#9474;&#9474; <span style="color: var(--cg-text)">&#9824;</span>  &#9474;
+&#9492;&#9472;&#9472;&#9472;&#9496;&#9492;&#9472;&#9472;&#9472;&#9496;&#9492;&#9472;&#9472;&#9472;&#9496;   &#9492;&#9472;&#9472;&#9472;&#9496;&#9492;&#9472;&#9472;&#9472;&#9496;&#9492;&#9472;&#9472;&#9472;&#9496;
+
+discard: 10<span style="color: var(--cg-red)">&#9829;</span>   stock: 18
+
+<span style="color: var(--cg-blue)">[d]</span>raw  <span style="color: var(--cg-blue)">[t]</span>ake  <span style="color: var(--cg-blue)">[x]</span>discard  <span style="color: var(--cg-blue)">[c]</span>lose</pre>
+<div style="display: flex; justify-content: flex-end">
+  <a href="{{ get_url(path='/play/', trailing_slash=true) }}" class="pane-cta" style="line-height: 44px; text-decoration: none;">Launch &rarr;</a>
+</div>
+{% </pane> %}
+
+{% <pane_link label="1:play" href={get_url(path="/play/", trailing_slash=true)} span="span-4"> %}
+<span class="pane-title">Play</span>
+<span class="pane-sub" style="flex: 1">Full-screen ASCII game against the current best agent.</span>
+<span class="pane-cta">/play &rarr;</span>
+{% </pane_link> %}
+
+{% <pane_link label="2:tactics" href={get_url(path="/tactics/", trailing_slash=true)} span="span-4"> %}
+<span class="pane-title">Tactics</span>
+<span class="pane-sub" style="flex: 1">Human-usable patterns the AI validated against baselines.</span>
+<span class="pane-cta">/tactics &rarr;</span>
+{% </pane_link> %}
+
+{% <pane_link label="3:research" href={get_url(path="/research/", trailing_slash=true)} span="span-4"> %}
+<span class="pane-title">Research</span>
+<span class="pane-sub" style="flex: 1">Milestones, decisions, honest null results.</span>
+<span class="pane-cta">/research &rarr;</span>
+{% </pane_link> %}
+{% endblock content %}

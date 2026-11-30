@@ -1,0 +1,280 @@
+// Catppuccin Frappé (default) + Latte (light toggle). D79.
+// Palette values from https://catppuccin.com/palette.
+
+:root {
+  --cg-base: #303446;
+  --cg-mantle: #292c3c;
+  --cg-crust: #232634;
+  --cg-text: #c6d0f5;
+  --cg-sub: #a5adce;
+  --cg-ov: #737994;
+  --cg-blue: #8caaee;
+  --cg-peach: #ef9f76;
+  --cg-green: #a6d189;
+  --cg-red: #e78284;
+
+  --cg-font-body: "Inter", system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+  --cg-font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  --cg-pane-radius: 4px;
+  --cg-pane-pad: 32px 24px 24px;
+  --cg-pane-pad-link: 30px 20px 18px;
+}
+
+html.t-latte {
+  --cg-base: #eff1f5;
+  --cg-mantle: #e6e9ef;
+  --cg-crust: #dce0e8;
+  --cg-text: #4c4f69;
+  --cg-sub: #6c6f85;
+  --cg-ov: #9ca0b0;
+  --cg-blue: #1e66f5;
+  --cg-peach: #fe640b;
+  --cg-green: #40a02b;
+  --cg-red: #d20f39;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background: var(--cg-base);
+  color: var(--cg-text);
+  font-family: var(--cg-font-body);
+  font-size: 16px;
+  line-height: 1.6;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+::selection {
+  background: var(--cg-blue);
+  color: var(--cg-base);
+}
+
+a:focus-visible,
+button:focus-visible {
+  outline: 2px solid var(--cg-blue);
+  outline-offset: 2px;
+}
+
+.mono {
+  font-family: var(--cg-font-mono);
+}
+
+// Layout --------------------------------------------------------
+
+.shell {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.main-grid {
+  flex: 1 0 auto;
+  width: 100%;
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 32px 20px;
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 28px 20px;
+  align-content: start;
+}
+
+// Panes ---------------------------------------------------------
+
+.pane {
+  position: relative;
+  border: 1px solid var(--cg-ov);
+  border-radius: var(--cg-pane-radius);
+  padding: var(--cg-pane-pad);
+  background: var(--cg-base);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  transition: border-color 120ms ease;
+
+  &.accent {
+    border-color: var(--cg-blue);
+  }
+
+  // When a pane is a link, hover highlights the whole tile.
+  &.pane-link {
+    padding: var(--cg-pane-pad-link);
+    color: var(--cg-text);
+    text-decoration: none;
+
+    &:hover {
+      border-color: var(--cg-blue);
+    }
+
+    &:hover .pane-label {
+      color: var(--cg-blue);
+    }
+  }
+}
+
+.pane-label {
+  position: absolute;
+  top: -11px;
+  left: 14px;
+  margin: 0;
+  padding: 0 8px;
+  background: var(--cg-base);
+  font-family: var(--cg-font-mono);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 20px;
+  color: var(--cg-sub);
+
+  .pane.accent & {
+    color: var(--cg-blue);
+  }
+}
+
+.pane-title {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--cg-text);
+}
+
+.pane-hero {
+  margin: 0;
+  font-size: 40px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  line-height: 1.15;
+  color: var(--cg-blue);
+}
+
+.pane-sub {
+  font-size: 15px;
+  line-height: 1.55;
+  color: var(--cg-sub);
+}
+
+.pane-cta {
+  font-family: var(--cg-font-mono);
+  font-size: 13px;
+  color: var(--cg-blue);
+}
+
+// Grid spans for the home page. Clamp to full width on narrow screens.
+.span-5 {
+  grid-column: span 5;
+}
+.span-7 {
+  grid-column: span 7;
+}
+.span-4 {
+  grid-column: span 4;
+}
+
+@media (max-width: 900px) {
+  .span-5,
+  .span-7,
+  .span-4 {
+    grid-column: 1 / -1;
+  }
+}
+
+// Footer status bar --------------------------------------------
+
+.statusbar {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  align-items: stretch;
+  justify-content: space-between;
+  background: var(--cg-crust);
+  border-top: 1px solid var(--cg-ov);
+  font-family: var(--cg-font-mono);
+  font-size: 13px;
+}
+
+.statusbar-nav {
+  display: flex;
+  align-items: stretch;
+  flex-wrap: wrap;
+}
+
+.statusbar-brand {
+  display: inline-flex;
+  align-items: center;
+  height: 44px;
+  padding: 0 16px;
+  background: var(--cg-blue);
+  color: var(--cg-base);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.statusbar-link {
+  display: inline-flex;
+  align-items: center;
+  height: 44px;
+  padding: 0 12px;
+  color: var(--cg-sub);
+  text-decoration: none;
+
+  &:hover {
+    color: var(--cg-text);
+    background: var(--cg-mantle);
+  }
+
+  &.on {
+    color: var(--cg-blue);
+    background: var(--cg-mantle);
+  }
+
+  .key {
+    color: var(--cg-ov);
+    margin-right: 4px;
+  }
+}
+
+.statusbar-right {
+  display: flex;
+  align-items: stretch;
+}
+
+.statusbar-path {
+  display: inline-flex;
+  align-items: center;
+  padding: 0 14px;
+  color: var(--cg-sub);
+}
+
+.theme-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 14px;
+  border: 0;
+  background: transparent;
+  color: var(--cg-sub);
+  font: 500 13px/1 var(--cg-font-mono);
+  cursor: pointer;
+
+  &:hover {
+    color: var(--cg-blue);
+    background: var(--cg-mantle);
+  }
+}
+
+@media (max-width: 640px) {
+  .statusbar {
+    flex-wrap: wrap;
+  }
+  .statusbar-right {
+    width: 100%;
+    justify-content: flex-end;
+  }
+}

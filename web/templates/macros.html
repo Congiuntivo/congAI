@@ -1,0 +1,18 @@
+{# Tera v2 components (Zola 0.23+). File name kept as `macros.html`
+   for continuity with the m11 plan; the content uses the new
+   `{% component %}` syntax, invoked JSX-style from other templates
+   with no import step needed. #}
+
+{% component pane(label, accent=false, span="") %}
+<section class="pane{% if accent %} accent{% endif %}{% if span %} {{ span }}{% endif %}">
+  <h2 class="pane-label">{{ label }}</h2>
+  {{ body }}
+</section>
+{% endcomponent pane %}
+
+{% component pane_link(label, href, span="") %}
+<a class="pane pane-link{% if span %} {{ span }}{% endif %}" href="{{ href }}">
+  <span class="pane-label">{{ label }}</span>
+  {{ body }}
+</a>
+{% endcomponent pane_link %}

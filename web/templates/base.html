@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{{ config.title }}{% endblock %}</title>
+  <meta name="description" content="{% block description %}{{ config.description }}{% endblock %}">
+  {# Set the theme class early so there is no flash of unthemed content. #}
+  <script>
+    (function () {
+      try {
+        var t = window.localStorage.getItem("conga-theme");
+        if (t === "latte") document.documentElement.classList.add("t-latte");
+      } catch (e) {}
+    }());
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:ital,wght@0,400;0,500;0,700;1,400&display=swap">
+  <link rel="stylesheet" href="{{ get_url(path='main.css', trailing_slash=false) }}">
+</head>
+<body>
+<div class="shell">
+  <main class="main-grid">
+    {% block content %}{% endblock %}
+  </main>
+  <footer class="statusbar">
+    <nav class="statusbar-nav" aria-label="Sections">
+      <a class="statusbar-brand" href="{{ get_url(path='/') }}">conga/</a>
+      <a class="statusbar-link" href="{{ get_url(path='/play/', trailing_slash=true) }}"><span class="key">1</span>Play</a>
+      <a class="statusbar-link" href="{{ get_url(path='/tactics/', trailing_slash=true) }}"><span class="key">2</span>Tactics</a>
+      <a class="statusbar-link" href="{{ get_url(path='/research/', trailing_slash=true) }}"><span class="key">3</span>Research</a>
+      <a class="statusbar-link" href="https://github.com/Congiuntivo/congAI"><span class="key">4</span>GitHub</a>
+    </nav>
+    <div class="statusbar-right">
+      <span class="statusbar-path">~/{% block statusbar_path %}home{% endblock %}</span>
+      <button type="button" class="theme-toggle" id="theme-toggle" aria-label="Toggle theme">
+        <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true">
+          <circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"></circle>
+          <path d="M8 1.75a6.25 6.25 0 0 1 0 12.5z" fill="currentColor"></path>
+        </svg>
+        <span id="theme-label">Frappé</span>
+      </button>
+    </div>
+  </footer>
+</div>
+<script>
+  (function () {
+    var btn = document.getElementById("theme-toggle");
+    var label = document.getElementById("theme-label");
+    var root = document.documentElement;
+    function sync() {
+      var isLatte = root.classList.contains("t-latte");
+      label.textContent = isLatte ? "Latte" : "Frappé";
+    }
+    sync();
+    btn.addEventListener("click", function () {
+      var isLatte = root.classList.toggle("t-latte");
+      try {
+        window.localStorage.setItem("conga-theme", isLatte ? "latte" : "frappe");
+      } catch (e) {}
+      sync();
+    });
+
+    // Digit shortcuts 1-4 wired to the footer nav.
+    var map = {
+      "1": "{{ get_url(path='/play/', trailing_slash=true) }}",
+      "2": "{{ get_url(path='/tactics/', trailing_slash=true) }}",
+      "3": "{{ get_url(path='/research/', trailing_slash=true) }}",
+      "4": "https://github.com/Congiuntivo/congAI"
+    };
+    document.addEventListener("keydown", function (e) {
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      var tag = (e.target && e.target.tagName) || "";
+      if (tag === "INPUT" || tag === "TEXTAREA") return;
+      if (map[e.key]) window.location.href = map[e.key];
+    });
+  }());
+</script>
+</body>
+</html>
