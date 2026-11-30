@@ -54,6 +54,8 @@ pub use player::Player;
 pub use random::RandomPlayer;
 pub use rule_based::RuleBasedPlayer;
 pub use score_aware::{DEFAULT_SCORE_AWARE_SAMPLES, ScoreAwarePlayer};
-pub use search::{RolloutPolicy, SearchPlayer};
+pub use search::{
+    DEFAULT_C_PUCT, DEFAULT_ISMCTS_ITERATIONS, IsmctsPlayer, RolloutPolicy, SearchPlayer,
+};
 pub use validation::{DEFAULT_PAIRS_PER_GATE, ValidationReport, validate_tactic};
 pub use value_model::{Activation, Layer, SCHEMA_VERSION, ValueModel, ValueModelError};

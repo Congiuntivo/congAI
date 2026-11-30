@@ -11,7 +11,7 @@ via `[tool.uv.sources]` in `pyproject.toml`. Python 3.13 pinned via
 `.python-version`.
 
 ```
-uv sync                        # one-off; installs deps into training/.venv
+uv sync                        # one-off; installs deps into crates/conga-lab/.venv
 ```
 
 ## Pipeline
@@ -31,8 +31,8 @@ uv sync                        # one-off; installs deps into training/.venv
 
    ```
    uv run python train_value_model.py \
-     --data ../data/value_model_v1_samples.bin \
-     --out  ../crates/conga-ai/assets/value_model_v1.json \
+     --data ../../data/value_model_v1_samples.bin \
+     --out  ../conga-ai/assets/value_model_v1.json \
      --train-seed 0 --epochs 20
    ```
 
