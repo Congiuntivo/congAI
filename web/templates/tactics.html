@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+
+{% block title %}Tactics — {{ config.title }}{% endblock %}
+{% block statusbar_path %}tactics{% endblock %}
+
+{% block content %}
+{% <pane label="2:tactics" span="span-12"> %}
+<div>
+  <h1 class="pane-hero">Tactics</h1>
+  <p>Human-usable patterns the AI validated against the ladder baselines. Each tactic names the move, cites the gate it cleared, and links to the measurement.</p>
+</div>
+{% </pane> %}
+
+{% for tactic in section.pages %}
+{% <pane_link label={"2:" ~ tactic.slug} href={tactic.permalink} span="span-12"> %}
+<span class="pane-title">{{ tactic.title }}</span>
+<span class="pane-sub">{{ tactic.description | default(value="") }}</span>
+<span class="pane-cta">{{ tactic.extra.status | default(value="validated") }} · {{ tactic.extra.milestone | default(value="") }} &rarr;</span>
+{% </pane_link> %}
+{% endfor %}
+
+{% if section.pages | length == 0 %}
+{% <pane label="(empty)" span="span-12"> %}
+<p class="pane-sub">No tactics indexed yet. The first one lands when the m6 validation loop closes.</p>
+{% </pane> %}
+{% endif %}
+{% endblock %}

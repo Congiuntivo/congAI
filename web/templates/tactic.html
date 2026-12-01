@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+
+{% block title %}{{ page.title }} — tactic — {{ config.title }}{% endblock %}
+{% block description %}{{ page.description | default(value=config.description) }}{% endblock %}
+{% block statusbar_path %}tactics/{{ page.slug }}{% endblock %}
+
+{% block content %}
+{{ page.content | safe }}
+{{ <tactic_pager
+    prev_href={get_url(path="/tactics/", trailing_slash=true)}
+    prev_label="Tactics index"
+    next_href={get_url(path="/research/", trailing_slash=true)}
+    next_label="Research log" /> }}
+{% endblock %}

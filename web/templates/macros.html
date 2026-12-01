@@ -16,3 +16,40 @@
   {{ body }}
 </a>
 {% endcomponent pane_link %}
+
+{# Tactic page header: span-12 accent pane with title + meta pills.
+   `status` is "validated" | "in_progress" | "rejected"; drives the
+   dot colour. `milestone_label` is usually "m6"; links to the
+   research entry. #}
+{% component tactic_header(label, title, date, status, milestone, milestone_href) %}
+<header class="pane accent tactic-header span-12">
+  <span class="pane-label">{{ label }}</span>
+  <h1 class="pane-hero">{{ title }}</h1>
+  <p class="mono tactic-meta">
+    <span class="tactic-meta-cell">{{ date }}</span>
+    <span class="tactic-meta-cell">
+      <span aria-hidden="true" class="tactic-status-dot tactic-status-{{ status }}"></span>{{ status | replace(from="_", to=" ") }}
+    </span>
+    <a href="{{ milestone_href }}" class="tactic-meta-cell tactic-meta-link">{{ milestone }}</a>
+  </p>
+</header>
+{% endcomponent tactic_header %}
+
+{# `stats` renders a two-column box with a monospace rows table on
+   the left and a short prose block on the right. Rows is a list of
+   strings, each already pre-formatted for a monospace column. #}
+{% component stats(rows, note) %}
+<div class="tactic-stats">
+  <pre class="mono tactic-stats-table">{% for row in rows %}{{ row }}
+{% endfor %}</pre>
+  <p class="tactic-stats-note">{{ note }}</p>
+</div>
+{% endcomponent stats %}
+
+{# Pagination row at the bottom of a tactic post. #}
+{% component tactic_pager(prev_href, prev_label, next_href, next_label) %}
+<nav class="tactic-pager span-12 mono" aria-label="Pagination">
+  <a href="{{ prev_href }}" class="tactic-pager-link">&larr; {{ prev_label }}</a>
+  <a href="{{ next_href }}" class="tactic-pager-link">{{ next_label }} &rarr;</a>
+</nav>
+{% endcomponent tactic_pager %}

@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+
+{% block title %}Research — {{ config.title }}{% endblock %}
+{% block statusbar_path %}research{% endblock %}
+
+{% block content %}
+{% <pane label="3:research" span="span-12"> %}
+<div>
+  <h1 class="pane-hero">Research log</h1>
+  <p>Milestones, decisions and null results, oldest first. Each entry is a short pointer; the lab notebook in <a href="https://github.com/Congiuntivo/congAI/tree/main/docs" style="color: var(--cg-blue);">docs/</a> is the authoritative record.</p>
+</div>
+{% </pane> %}
+
+{% for entry in section.pages | sort(attribute="extra.ordinal") %}
+{% <pane_link label={"3:" ~ entry.slug} href={entry.permalink} span="span-6"> %}
+<span class="pane-title">{{ entry.title }}</span>
+<span class="pane-sub">{{ entry.description | default(value="") }}</span>
+<span class="pane-cta">{{ entry.extra.status | default(value="accepted") }} &rarr;</span>
+{% </pane_link> %}
+{% endfor %}
+{% endblock %}
