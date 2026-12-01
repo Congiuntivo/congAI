@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+
+{% block title %}/play — {{ config.title }}{% endblock %}
+{% block statusbar_path %}play{% endblock %}
+
+{% block content %}
+<div
+  id="play-island"
+  class="span-12"
+  data-wasm-base="{{ get_url(path='/wasm/', trailing_slash=true) }}"
+></div>
+<noscript>
+  {% <pane label="/play" accent={true} span="span-12"> %}
+  <p>The <code class="mono">/play</code> view runs the engine in WebAssembly and needs JavaScript enabled.</p>
+  {% </pane> %}
+</noscript>
+<link rel="stylesheet" href="{{ get_url(path='js/islands/play.css') }}">
+<script type="module" src="{{ get_url(path='js/islands/play.js') }}"></script>
+{% endblock %}

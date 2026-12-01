@@ -130,15 +130,37 @@ mod error_impl {
 
 impl Game {
     /// Start a fresh 2-seat hand of the given ruleset with the given
-    /// seed. Only `conga-standard` is known to this slice.
+    /// seed, zero starting scores and seat-0 dealer. Only
+    /// `conga-standard` is known to this slice.
     pub fn new(seed: u64, rules_id: &str) -> Result<Self, GameError> {
+        Self::new_with_scores(seed, rules_id, vec![0i32; SEATS as usize], DEALER_SEAT)
+    }
+
+    /// Start a fresh hand of the given ruleset with the given seed,
+    /// pre-set match scores and dealer. The JS `/play` controller
+    /// uses this to open the next hand of a match-to-100 run from
+    /// the accumulated scores and the rotated dealer seat (slice 4).
+    pub fn new_with_scores(
+        seed: u64,
+        rules_id: &str,
+        starting_scores: Vec<i32>,
+        dealer_seat: u8,
+    ) -> Result<Self, GameError> {
         if rules_id != "conga-standard" {
             return Err(GameError::UnknownRules(rules_id.to_string()));
         }
+        if starting_scores.len() != SEATS as usize {
+            return Err(GameError::SeatOutOfRange(
+                starting_scores.len() as u8,
+                SEATS,
+            ));
+        }
+        if dealer_seat >= SEATS {
+            return Err(GameError::SeatOutOfRange(dealer_seat, SEATS));
+        }
         let rules = StandardConga::new();
         let mut chance = RandomChance::new(ChaCha8Rng::seed_from_u64(seed));
-        let starting_scores = vec![0i32; SEATS as usize];
-        let dealer = Seat::new(DEALER_SEAT);
+        let dealer = Seat::new(dealer_seat);
         let state = rules.new_hand(&starting_scores, dealer, &mut chance);
         Ok(Game {
             rules,
@@ -308,6 +330,24 @@ pub struct JsGameHandle {
 #[wasm_bindgen]
 pub fn new_game(seed: u64, rules_id: &str) -> Result<JsGameHandle, JsValue> {
     Game::new(seed, rules_id)
+        .map(|inner| JsGameHandle { inner })
+        .map_err(err_to_js)
+}
+
+/// Start a hand from caller-supplied match scores and dealer seat.
+/// Used by the `/play` controller to open the next hand of a
+/// match-to-100 after accumulating the previous `HandResult` into
+/// the match scores (slice 4).
+#[wasm_bindgen]
+pub fn new_game_with_scores(
+    seed: u64,
+    rules_id: &str,
+    scores: JsValue,
+    dealer_seat: u8,
+) -> Result<JsGameHandle, JsValue> {
+    let scores: Vec<i32> = serde_wasm_bindgen::from_value(scores)
+        .map_err(|e| JsValue::from_str(&format!("decode scores: {e}")))?;
+    Game::new_with_scores(seed, rules_id, scores, dealer_seat)
         .map(|inner| JsGameHandle { inner })
         .map_err(err_to_js)
 }
