@@ -21,8 +21,22 @@
   <link rel="icon" href="{{ get_url(path='favicon.ico', trailing_slash=false) }}" sizes="48x48">
   <link rel="icon" href="{{ get_url(path='favicon.svg', trailing_slash=false) }}" type="image/svg+xml">
   <link rel="apple-touch-icon" href="{{ get_url(path='apple-touch-icon.png', trailing_slash=false) }}">
+  <link rel="manifest" href="{{ get_url(path='site.webmanifest', trailing_slash=false) }}">
   <meta name="theme-color" content="#303446" media="(prefers-color-scheme: dark)">
   <meta name="theme-color" content="#eff1f5" media="(prefers-color-scheme: light)">
+  {# Social cards: absolute URLs are a hard requirement of the og
+     protocol, so they go through `get_url(absolute=true)` and follow
+     the build's base_url (localhost locally, the Pages origin in
+     CI — D92's no-hardcoded-environment rule). #}
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="{{ config.title }}">
+  <meta property="og:description" content="{{ config.description }}">
+  <meta property="og:image" content="{{ get_url(path='og-image.png', trailing_slash=false, absolute=true) }}">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="conga/ — a card cut corner to corner by the slash.">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:image" content="{{ get_url(path='og-image.png', trailing_slash=false, absolute=true) }}">
 </head>
 <body>
 <div class="shell">

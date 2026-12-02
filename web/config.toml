@@ -1,4 +1,8 @@
 # Pinned to Zola 0.23.6 (slice 2, m11; D76). Bumps go in docs/decisions.md.
+# base_url serves LOCAL development (`zola serve`); the deploy build
+# overrides it with `zola build --base-url` in CI (D92: no hardcoded
+# environment values — local and production must both work from the
+# same config).
 base_url = "http://localhost:1111"
 title = "Conga AI"
 description = "A Rust engine and AI for Conga, the Uruguayan card game."

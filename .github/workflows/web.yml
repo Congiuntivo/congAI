@@ -1,0 +1,92 @@
+# Deploys the web hub to GitHub Pages on every push to main (D78) and
+# on manual dispatch. Everything served is built from source in this
+# run: the WASM engine, the Svelte islands and the Zola site; nothing
+# prebuilt is committed.
+#
+# One-time repo setup (Settings → Pages → Build and deployment):
+# set the Source to "GitHub Actions".
+#
+# The deployed origin defaults to the GitHub Pages URL below. To move
+# the site (custom domain, rename), set the DEPLOY_BASE_URL repository
+# variable — no workflow or config change needed (D92: environment
+# values are injectable at deploy time; web/config.toml keeps the
+# localhost base_url for local development and is overridden here).
+
+name: web
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+env:
+  DEPLOY_BASE_URL: ${{ vars.DEPLOY_BASE_URL || 'https://congiuntivo.github.io/congAI' }}
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # wasm-pack and zola are pinned to the versions the dev machine
+      # uses; bumps go through docs/decisions.md like any dependency.
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: wasm-pack@0.15.1,zola@0.23.6
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: Build the WASM engine
+        run: |
+          wasm-pack build crates/conga-wasm --target web --release
+          mkdir -p web/static/wasm
+          cp crates/conga-wasm/pkg/* web/static/wasm/
+
+      - name: Build the Svelte islands
+        run: |
+          npm ci
+          npm run build
+        working-directory: web
+
+      - name: Build the site
+        run: zola build --base-url "$DEPLOY_BASE_URL"
+        working-directory: web
+
+      - name: Report bundle sizes (D82)
+        working-directory: web
+        run: |
+          echo "## Web bundle sizes" >> "$GITHUB_STEP_SUMMARY"
+          echo "" >> "$GITHUB_STEP_SUMMARY"
+          echo "D82 budget: target ≤ 1 MB gzip for engine + AI + equity table." >> "$GITHUB_STEP_SUMMARY"
+          echo "" >> "$GITHUB_STEP_SUMMARY"
+          echo "| asset | raw | gzip |" >> "$GITHUB_STEP_SUMMARY"
+          echo "| --- | ---: | ---: |" >> "$GITHUB_STEP_SUMMARY"
+          for f in public/wasm/conga_wasm_bg.wasm public/js/islands/*.js; do
+            raw=$(stat -c%s "$f")
+            gz=$(gzip -c "$f" | wc -c)
+            printf '| `%s` | %s | %s |\n' "${f#public/}" "$raw" "$gz" >> "$GITHUB_STEP_SUMMARY"
+          done
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: web/public
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
