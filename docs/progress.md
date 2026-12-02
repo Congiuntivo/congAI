@@ -4,7 +4,7 @@ Claude updates this file at every stop. A new session reads it first.
 
 ## Now
 
-- Nothing in progress on `main`. Milestone 11 (web hub) was accepted on 2026-12-02, merged and tagged `m11-accepted`. The push to `origin` builds and deploys the site; the one-time manual step is repo Settings → Pages → Source "GitHub Actions".
+- Nothing in progress on `main`. Milestone 11 (web hub) was accepted on 2026-12-02, merged and tagged `m11-accepted`. The site is deployed and verified live at https://congiuntivo.github.io/congAI/ (Pages source "GitHub Actions"; the first deploy needed the one-time setting, then the failed job was rerun).
 - Milestone 9 (search, value model, self-play RL) continues in parallel on branch `m9-search-rl` (D83), awaiting Simone's go-ahead to open slice A.0.
 - Last accepted tag: `m11-accepted`
 
