@@ -7,6 +7,8 @@
 
 A Rust engine and AI for Conga, the Uruguayan card game. The goal is an agent strong enough to explain its own decisions and surface tactics a human player can use at the table.
 
+**Play it now — the site is live: [congiuntivo.github.io/congAI](https://congiuntivo.github.io/congAI/)**
+
 Conga is an imperfect-information game: you see your hand, the discard history and the public melds, and nothing else. The agent has to reason about what each opponent could hold, and the rest of the design answers to that constraint.
 
 ## Play it in the browser
