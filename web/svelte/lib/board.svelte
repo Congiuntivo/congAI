@@ -14,13 +14,18 @@
     selected?: number[];
     /** When set, hand cards render as buttons that report clicks. */
     oncard?: (index: number) => void;
+    /** When set, meld rows render as buttons that report clicks. */
+    onmeld?: (index: number) => void;
+    /** Meld row highlighted as the add-to-meld target. */
+    selectedMeld?: number | null;
     /** Cutout label on the table border. `null` hides it. */
     label?: string | null;
     /** Optional extra row at the bottom of the box (/play's hint). */
     children?: Snippet;
   }
 
-  let { obs, selected = [], oncard, label = "/play", children }: Props = $props();
+  let { obs, selected = [], oncard, onmeld, selectedMeld = null, label = "/play", children }: Props =
+    $props();
 </script>
 
 <section class="table">
@@ -55,14 +60,33 @@
       <ol class="melds-list">
         {#each obs.melds_on_table as meld, mi}
           <li>
-            <span class="melds-idx mono">[{mi + 1}]</span>
-            <span class="mono">{meld.kind}</span>
-            <span class="melds-cards">
-              {#each meld.cards as card}
-                {@const p = parseCard(card)}
-                <span class="card-mini mono" class:red={p.isRed}>{p.rankLabel}{suitGlyph(p.suit)}</span>
-              {/each}
-            </span>
+            {#if onmeld}
+              <button
+                type="button"
+                class="meld-row mono"
+                class:selected={selectedMeld === mi}
+                onclick={() => onmeld?.(mi)}
+                tabindex="-1"
+              >
+                <span class="melds-idx">[{mi + 1}]</span>
+                <span>{meld.kind}</span>
+                <span class="melds-cards">
+                  {#each meld.cards as card}
+                    {@const p = parseCard(card)}
+                    <span class="card-mini mono" class:red={p.isRed}>{p.rankLabel}{suitGlyph(p.suit)}</span>
+                  {/each}
+                </span>
+              </button>
+            {:else}
+              <span class="melds-idx mono">[{mi + 1}]</span>
+              <span class="mono">{meld.kind}</span>
+              <span class="melds-cards">
+                {#each meld.cards as card}
+                  {@const p = parseCard(card)}
+                  <span class="card-mini mono" class:red={p.isRed}>{p.rankLabel}{suitGlyph(p.suit)}</span>
+                {/each}
+              </span>
+            {/if}
           </li>
         {/each}
       </ol>
@@ -186,6 +210,25 @@
     gap: 10px;
     align-items: center;
     color: var(--cg-sub);
+  }
+  .meld-row {
+    display: inline-flex;
+    gap: 10px;
+    align-items: center;
+    padding: 2px 6px;
+    border: 1px solid transparent;
+    border-radius: 4px;
+    background: transparent;
+    color: var(--cg-sub);
+    font-family: var(--cg-font-mono);
+    cursor: pointer;
+  }
+  .meld-row:hover {
+    color: var(--cg-text);
+  }
+  .meld-row.selected {
+    border-color: var(--cg-blue);
+    color: var(--cg-text);
   }
   .melds-idx {
     color: var(--cg-blue);

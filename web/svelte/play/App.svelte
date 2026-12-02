@@ -2,8 +2,6 @@
   import { onMount, onDestroy } from "svelte";
   import {
     loadEngine,
-    actionTag,
-    actionCard,
     type Action,
     type Card,
     type Engine,
@@ -12,8 +10,18 @@
     type Observation,
   } from "../lib/engine";
   import Board from "../lib/board.svelte";
-
-  type Mode = "idle" | "discard" | "close" | "meld" | "addmeld";
+  import {
+    MODE_LABEL,
+    actionBar,
+    actionInLegal,
+    actionLabel,
+    digitIndex,
+    hasAddToMeld,
+    parseMatch,
+    serializeMatch,
+    type BarButton,
+    type Mode,
+  } from "./logic";
 
   interface Props {
     wasmBase: string;
@@ -57,15 +65,6 @@
   let matchScores: [number, number] = $state([0, 0]);
 
   let hint = $state("press ? for keys");
-
-  const modeLabel: Record<Mode, string> = {
-    idle: "",
-    discard: "pick a card to discard (1-9, esc to cancel)",
-    close: "pick a card to close with (1-9, esc to cancel)",
-    meld: "pick cards for a meld (1-9 to toggle, enter to confirm, esc to cancel)",
-    addmeld:
-      "pick a table meld (1-9 on meld row) then a hand card (1-9, esc to cancel)",
-  };
 
   onMount(async () => {
     try {
@@ -196,6 +195,109 @@
     }
   }
 
+  // --- shared by keyboard and action bar (D87) -----------------------
+
+  /// Submit when legal, otherwise say so in the hint line.
+  function submitOrHint(action: Action): void {
+    if (actionInLegal(action, legal)) {
+      submitPlayerAction(action);
+    } else {
+      hint = `${actionLabel(action)} is not legal now`;
+    }
+  }
+
+  function enterMode(next: Exclude<Mode, "idle">): void {
+    mode = next;
+    hint = MODE_LABEL[next];
+  }
+
+  function cancelMode(): void {
+    mode = "idle";
+    selected = [];
+    selectedMeldIdx = null;
+  }
+
+  /// The meld `Enter`: try Set first, then Run; the legality check
+  /// against the engine's own list is the source of truth.
+  function confirmMeld(): void {
+    if (!obs || !selected.length) return;
+    const cards: Card[] = selected
+      .map((i) => obs!.own_hand[i])
+      .filter((c): c is Card => !!c);
+    const setAction: Action = { LayMeld: { kind: "Set", cards } };
+    const runAction: Action = { LayMeld: { kind: "Run", cards } };
+    if (actionInLegal(setAction, legal)) {
+      submitPlayerAction(setAction);
+    } else if (actionInLegal(runAction, legal)) {
+      submitPlayerAction(runAction);
+    } else {
+      hint = "those cards do not form a legal meld";
+    }
+  }
+
+  function selectMeldRow(idx: number): void {
+    if (!obs || !obs.melds_on_table[idx]) return;
+    selectedMeldIdx = idx;
+    hint = "pick a hand card (1-9) to add to that meld";
+  }
+
+  function onBarClick(b: BarButton): void {
+    switch (b.click.type) {
+      case "submit":
+        submitOrHint(b.click.action);
+        break;
+      case "mode":
+        enterMode(b.click.mode);
+        break;
+      case "confirm":
+        confirmMeld();
+        break;
+      case "cancel":
+        cancelMode();
+        break;
+      case "newmatch":
+        if (matchOver) startNewMatch();
+        break;
+    }
+  }
+
+  // --- mouse surfaces -------------------------------------------------
+
+  /// Hand cards route through the same key the digit would press, so
+  /// click and keyboard behave identically in every mode.
+  function clickHandCard(i: number): void {
+    const evt = new KeyboardEvent("keydown", { key: String(i + 1) });
+    onKey(evt);
+  }
+
+  /// Clicking a meld row is the mouse path into add-to-meld: from
+  /// idle it enters the mode and targets that row, in the mode it
+  /// targets it.
+  function clickMeldRow(i: number): void {
+    if (!obs || !obs.melds_on_table[i]) return;
+    if (mode === "addmeld" && selectedMeldIdx === null) {
+      selectMeldRow(i);
+      return;
+    }
+    if (mode === "idle" && hasAddToMeld(legal)) {
+      enterMode("addmeld");
+      selectMeldRow(i);
+    }
+  }
+
+  function pickOpponent(i: number): void {
+    const chosen = AGENTS[i];
+    if (!chosen) return;
+    opponentPickerIndex = i;
+    if (chosen !== opponent) {
+      opponent = chosen;
+      startNewMatch();
+    }
+    showOpponentPicker = false;
+  }
+
+  // --- keyboard -------------------------------------------------------
+
   function onKey(e: KeyboardEvent): void {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     if (showOpponentPicker) {
@@ -226,9 +328,7 @@
         }
         return;
       case "Escape":
-        mode = "idle";
-        selected = [];
-        selectedMeldIdx = null;
+        cancelMode();
         e.preventDefault();
         return;
     }
@@ -239,9 +339,9 @@
     if (mode === "idle") {
       handleIdleKey(e);
     } else if (mode === "discard") {
-      handleDiscardKey(e);
+      handlePickCardKey(e, (card) => submitOrHint({ Discard: card }));
     } else if (mode === "close") {
-      handleCloseKey(e);
+      handlePickCardKey(e, (card) => submitOrHint({ Close: card }));
     } else if (mode === "meld") {
       handleMeldKey(e);
     } else if (mode === "addmeld") {
@@ -254,69 +354,50 @@
     const phase = obs.phase;
     if (phase === "Draw") {
       if (e.key === "d") {
-        trySubmit("DrawStock", e);
+        submitOrHint("DrawStock");
+        e.preventDefault();
       } else if (e.key === "t") {
-        trySubmit("DrawDiscard", e);
+        submitOrHint("DrawDiscard");
+        e.preventDefault();
       }
     } else if (phase === "Discard") {
       if (e.key === "x") {
-        mode = "discard";
-        hint = modeLabel.discard;
+        enterMode("discard");
         e.preventDefault();
       } else if (e.key === "c") {
-        mode = "close";
-        hint = modeLabel.close;
+        enterMode("close");
         e.preventDefault();
       }
     } else if (phase === "Showdown") {
       if (e.key === "m") {
-        mode = "meld";
-        hint = modeLabel.meld;
+        enterMode("meld");
         e.preventDefault();
       } else if (e.key === "a") {
-        mode = "addmeld";
-        hint = modeLabel.addmeld;
+        enterMode("addmeld");
         e.preventDefault();
       } else if (e.key === "p") {
-        trySubmit("Pass", e);
+        submitOrHint("Pass");
+        e.preventDefault();
       }
     }
   }
 
-  function handleDiscardKey(e: KeyboardEvent): void {
+  /// Shared digit handling for discard and close modes.
+  function handlePickCardKey(e: KeyboardEvent, submit: (card: Card) => void): void {
     if (!obs) return;
     const idx = digitIndex(e.key);
     if (idx === null) return;
     const card = obs.own_hand[idx];
     if (!card) return;
-    trySubmit({ Discard: card }, e);
-  }
-
-  function handleCloseKey(e: KeyboardEvent): void {
-    if (!obs) return;
-    const idx = digitIndex(e.key);
-    if (idx === null) return;
-    const card = obs.own_hand[idx];
-    if (!card) return;
-    trySubmit({ Close: card }, e);
+    submit(card);
+    e.preventDefault();
   }
 
   function handleMeldKey(e: KeyboardEvent): void {
     if (!obs) return;
     if (e.key === "Enter") {
-      if (!selected.length) return;
-      const cards: Card[] = selected.map((i) => obs!.own_hand[i]).filter((c): c is Card => !!c);
-      // Try Set first, then Run; let the engine reject the wrong one.
-      const setAction: Action = { LayMeld: { kind: "Set", cards } };
-      const runAction: Action = { LayMeld: { kind: "Run", cards } };
-      if (actionInLegal(setAction)) {
-        trySubmit(setAction, e);
-      } else if (actionInLegal(runAction)) {
-        trySubmit(runAction, e);
-      } else {
-        hint = "those cards do not form a legal meld";
-        e.preventDefault();
-      }
+      confirmMeld();
+      e.preventDefault();
       return;
     }
     const idx = digitIndex(e.key);
@@ -335,17 +416,16 @@
     if (selectedMeldIdx === null) {
       const idx = digitIndex(e.key);
       if (idx === null) return;
-      if (!obs.melds_on_table[idx]) return;
-      selectedMeldIdx = idx;
-      hint = "pick a hand card (1-9) to add to that meld";
-      e.preventDefault();
+      selectMeldRow(idx);
+      if (selectedMeldIdx !== null) e.preventDefault();
       return;
     }
     const idx = digitIndex(e.key);
     if (idx === null) return;
     const card = obs.own_hand[idx];
     if (!card) return;
-    trySubmit({ AddToMeld: { card, meld_index: selectedMeldIdx } }, e);
+    submitOrHint({ AddToMeld: { card, meld_index: selectedMeldIdx } });
+    e.preventDefault();
   }
 
   function handlePickerKey(e: KeyboardEvent): void {
@@ -361,16 +441,10 @@
           (opponentPickerIndex - 1 + AGENTS.length) % AGENTS.length;
         e.preventDefault();
         break;
-      case "Enter": {
-        const chosen = AGENTS[opponentPickerIndex] ?? opponent;
-        if (chosen !== opponent) {
-          opponent = chosen;
-          startNewMatch();
-        }
-        showOpponentPicker = false;
+      case "Enter":
+        pickOpponent(opponentPickerIndex);
         e.preventDefault();
         break;
-      }
       case "Escape":
         showOpponentPicker = false;
         e.preventDefault();
@@ -378,44 +452,13 @@
     }
   }
 
-  function trySubmit(action: Action, e: KeyboardEvent): void {
-    if (actionInLegal(action)) {
-      submitPlayerAction(action);
-    } else {
-      hint = `${actionLabel(action)} is not legal now`;
-    }
-    e.preventDefault();
-  }
-
-  function actionInLegal(action: Action): boolean {
-    return legal.some((l) => sameAction(l, action));
-  }
-
-  function sameAction(a: Action, b: Action): boolean {
-    if (typeof a === "string" || typeof b === "string") return a === b;
-    const aKey = Object.keys(a)[0];
-    const bKey = Object.keys(b)[0];
-    if (aKey !== bKey) return false;
-    return JSON.stringify(a) === JSON.stringify(b);
-  }
-
-  function actionLabel(action: Action): string {
-    const tag = actionTag(action);
-    const card = actionCard(action);
-    if (card) return `${tag} ${card}`;
-    return tag;
-  }
-
-  function digitIndex(key: string): number | null {
-    if (!/^[1-9]$/.test(key)) return null;
-    return Number.parseInt(key, 10) - 1;
-  }
+  // --- persistence ----------------------------------------------------
 
   function persistMatch(): void {
     try {
       window.localStorage.setItem(
         STORAGE_KEY,
-        JSON.stringify({
+        serializeMatch({
           version: 1,
           opponent,
           matchSeed: matchSeed.toString(),
@@ -436,27 +479,16 @@
     } catch {
       return false;
     }
-    if (!raw) return false;
-    try {
-      const data = JSON.parse(raw);
-      if (data.version !== 1) return false;
-      if (!AGENTS.includes(data.opponent)) return false;
-      opponent = data.opponent;
-      matchSeed = BigInt(data.matchSeed);
-      handNumber = data.handNumber;
-      dealer = data.dealer;
-      matchScores = data.matchScores;
-      opponentPickerIndex = AGENTS.indexOf(opponent);
-      openHand();
-      return true;
-    } catch {
-      return false;
-    }
-  }
-
-  function clickHandCard(i: number): void {
-    const evt = new KeyboardEvent("keydown", { key: String(i + 1) });
-    onKey(evt);
+    const snapshot = parseMatch(raw, AGENTS);
+    if (!snapshot) return false;
+    opponent = snapshot.opponent;
+    matchSeed = BigInt(snapshot.matchSeed);
+    handNumber = snapshot.handNumber;
+    dealer = snapshot.dealer;
+    matchScores = snapshot.matchScores;
+    opponentPickerIndex = AGENTS.indexOf(opponent);
+    openHand();
+    return true;
   }
 </script>
 
@@ -468,6 +500,7 @@
   {:else if !engine}
     <div class="play-loading">loading engine…</div>
   {:else if obs}
+    {@const bar = actionBar(obs.phase, legal, mode, selected.length, matchOver)}
     <header class="play-header">
       <span class="play-opponent">
         vs <strong>{opponent}</strong> &middot; hand {handNumber} &middot; dealer seat {dealer}
@@ -483,10 +516,25 @@
       label="/play"
       selected={mode === "meld" ? selected : []}
       oncard={clickHandCard}
+      onmeld={clickMeldRow}
+      selectedMeld={mode === "addmeld" ? selectedMeldIdx : null}
     >
+      <div class="play-actions">
+        {#each bar as b}
+          <button
+            type="button"
+            class="kb"
+            class:go={b.hot}
+            disabled={!b.enabled}
+            onclick={() => onBarClick(b)}
+          >
+            <span class="k">[{b.key}]</span>{b.label}
+          </button>
+        {/each}
+      </div>
       <div class="play-hint mono" class:thinking={awaitingAI}>
         {#if matchOver}
-          <strong>{hint}</strong> · press <span class="key">n</span> to start a new match
+          <strong>{hint}</strong> · press <span class="key">n</span> or the button to start a new match
         {:else}
           {hint}
         {/if}
@@ -501,8 +549,10 @@
         <ul>
           {#each AGENTS as agent, i}
             <li class:on={i === opponentPickerIndex}>
-              <span class="key">{i === opponentPickerIndex ? ">" : " "}</span>
-              {agent}
+              <button type="button" class="picker-row" onclick={() => pickOpponent(i)} tabindex="-1">
+                <span class="key">{i === opponentPickerIndex ? ">" : " "}</span>
+                {agent}
+              </button>
             </li>
           {/each}
         </ul>
@@ -536,6 +586,8 @@
           <dd>cancel the current mode</dd>
           <dt><span class="key">?</span></dt>
           <dd>this help</dd>
+          <dt>mouse</dt>
+          <dd>every key has a button; cards, meld rows and the opponent list are clickable</dd>
         </dl>
       </div>
     </div>
@@ -576,6 +628,44 @@
     margin-left: 10px;
     color: var(--cg-ov);
   }
+
+  /* Action bar (the mockup's [d]raw buttons, D87): always visible,
+     keys printed on the buttons, enabled states are engine truth. */
+  .play-actions {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .kb {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    height: 44px;
+    padding: 0 14px;
+    border: 1px solid var(--cg-ov);
+    border-radius: 4px;
+    background: var(--cg-base);
+    color: var(--cg-text);
+    font-family: var(--cg-font-mono);
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+  }
+  .kb:hover:not(:disabled) {
+    border-color: var(--cg-blue);
+    color: var(--cg-blue);
+  }
+  .kb:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+  .kb .k {
+    color: var(--cg-blue);
+  }
+  .kb.go {
+    border-color: var(--cg-blue);
+  }
+
   .play-hint {
     font-size: 13px;
     color: var(--cg-sub);
@@ -619,10 +709,25 @@
   .overlay-box li {
     padding: 4px 8px;
     color: var(--cg-sub);
+    cursor: pointer;
   }
   .overlay-box li.on {
     background: var(--cg-mantle);
     color: var(--cg-text);
+  }
+  .picker-row {
+    display: inline-flex;
+    gap: 8px;
+    align-items: baseline;
+    width: 100%;
+    padding: 4px 8px;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font-family: var(--cg-font-mono);
+    font-size: inherit;
+    cursor: pointer;
+    text-align: left;
   }
   .overlay-help dl {
     display: grid;
