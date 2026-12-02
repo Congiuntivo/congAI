@@ -2,7 +2,6 @@
   import { onMount, onDestroy } from "svelte";
   import {
     loadEngine,
-    parseCard,
     actionTag,
     actionCard,
     type Action,
@@ -12,6 +11,7 @@
     type JsGameHandle,
     type Observation,
   } from "../lib/engine";
+  import Board from "../lib/board.svelte";
 
   type Mode = "idle" | "discard" | "close" | "meld" | "addmeld";
 
@@ -454,17 +454,6 @@
     }
   }
 
-  const SUIT_GLYPHS: Record<string, string> = {
-    Clubs: "♣",
-    Diamonds: "♦",
-    Hearts: "♥",
-    Spades: "♠",
-  };
-
-  function suitGlyph(suit: string): string {
-    return SUIT_GLYPHS[suit] ?? "?";
-  }
-
   function clickHandCard(i: number): void {
     const evt = new KeyboardEvent("keydown", { key: String(i + 1) });
     onKey(evt);
@@ -479,7 +468,6 @@
   {:else if !engine}
     <div class="play-loading">loading engine…</div>
   {:else if obs}
-    {@const myHand = obs.own_hand}
     <header class="play-header">
       <span class="play-opponent">
         vs <strong>{opponent}</strong> &middot; hand {handNumber} &middot; dealer seat {dealer}
@@ -490,69 +478,12 @@
       </span>
     </header>
 
-    <section class="play-table">
-      <div class="play-opp">
-        <span class="play-opp-label">opp</span>
-        <span class="play-opp-count">{obs.hand_sizes[1] ?? "?"} cards</span>
-      </div>
-      <div class="play-midrow">
-        <div class="play-pile">
-          <span class="play-pile-label">stock</span>
-          <span class="play-pile-count mono">{obs.stock_size}</span>
-        </div>
-        <div class="play-pile">
-          <span class="play-pile-label">discard</span>
-          {#if obs.top_discard}
-            {@const t = parseCard(obs.top_discard)}
-            <span class="play-pile-card mono" class:red={t.isRed}>{t.rankLabel}{suitGlyph(t.suit)}</span>
-          {:else}
-            <span class="play-pile-card mono play-pile-empty">·</span>
-          {/if}
-        </div>
-      </div>
-
-      {#if obs.melds_on_table.length}
-        <div class="play-melds">
-          <span class="play-melds-label mono">melds on table</span>
-          <ol class="play-melds-list">
-            {#each obs.melds_on_table as meld, mi}
-              <li>
-                <span class="play-melds-idx mono">[{mi + 1}]</span>
-                <span class="mono">{meld.kind}</span>
-                <span class="play-melds-cards">
-                  {#each meld.cards as card}
-                    {@const p = parseCard(card)}
-                    <span class="play-card-mini mono" class:red={p.isRed}>{p.rankLabel}{suitGlyph(p.suit)}</span>
-                  {/each}
-                </span>
-              </li>
-            {/each}
-          </ol>
-        </div>
-      {/if}
-
-      <div class="play-hand">
-        <span class="play-hand-label">your hand · phase {obs.phase}</span>
-        <ol class="play-hand-cards">
-          {#each myHand as card, i}
-            {@const p = parseCard(card)}
-            <li>
-              <button
-                type="button"
-                class="play-card mono"
-                class:red={p.isRed}
-                class:selected={mode === "meld" && selected.includes(i)}
-                onclick={() => clickHandCard(i)}
-                tabindex="-1"
-              >
-                <span class="play-card-key">{i + 1}</span>
-                <span class="play-card-face">{p.rankLabel}{suitGlyph(p.suit)}</span>
-              </button>
-            </li>
-          {/each}
-        </ol>
-      </div>
-
+    <Board
+      {obs}
+      label="/play"
+      selected={mode === "meld" ? selected : []}
+      oncard={clickHandCard}
+    >
       <div class="play-hint mono" class:thinking={awaitingAI}>
         {#if matchOver}
           <strong>{hint}</strong> · press <span class="key">n</span> to start a new match
@@ -560,7 +491,7 @@
           {hint}
         {/if}
       </div>
-    </section>
+    </Board>
   {/if}
 
   {#if showOpponentPicker}
@@ -645,158 +576,6 @@
     margin-left: 10px;
     color: var(--cg-ov);
   }
-  .play-table {
-    position: relative;
-    border: 1px solid var(--cg-blue);
-    border-radius: 4px;
-    padding: 36px 24px 24px;
-    display: flex;
-    flex-direction: column;
-    gap: 24px;
-    background: var(--cg-base);
-  }
-  .play-table::before {
-    content: "/play";
-    position: absolute;
-    top: -11px;
-    left: 14px;
-    padding: 0 8px;
-    background: var(--cg-base);
-    font-family: var(--cg-font-mono);
-    font-size: 13px;
-    color: var(--cg-blue);
-  }
-  .play-opp {
-    display: flex;
-    gap: 12px;
-    align-items: baseline;
-    font-family: var(--cg-font-mono);
-    color: var(--cg-sub);
-  }
-  .play-opp-label {
-    color: var(--cg-ov);
-  }
-  .play-opp-count {
-    color: var(--cg-text);
-  }
-  .play-midrow {
-    display: flex;
-    gap: 32px;
-  }
-  .play-pile {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    align-items: flex-start;
-  }
-  .play-pile-label {
-    font-family: var(--cg-font-mono);
-    font-size: 12px;
-    color: var(--cg-sub);
-  }
-  .play-pile-count,
-  .play-pile-card {
-    display: inline-flex;
-    width: 54px;
-    height: 72px;
-    align-items: center;
-    justify-content: center;
-    border: 1px solid var(--cg-ov);
-    border-radius: 4px;
-    font-size: 20px;
-    color: var(--cg-text);
-    background: var(--cg-mantle);
-  }
-  .play-pile-empty {
-    color: var(--cg-ov);
-  }
-  .play-melds {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-  }
-  .play-melds-label {
-    font-size: 12px;
-    color: var(--cg-sub);
-  }
-  .play-melds-list {
-    margin: 0;
-    padding: 0;
-    list-style: none;
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-  }
-  .play-melds-list li {
-    display: flex;
-    gap: 10px;
-    align-items: center;
-    color: var(--cg-sub);
-  }
-  .play-melds-idx {
-    color: var(--cg-blue);
-  }
-  .play-melds-cards {
-    display: inline-flex;
-    gap: 4px;
-  }
-  .play-card-mini {
-    display: inline-flex;
-    padding: 2px 6px;
-    background: var(--cg-mantle);
-    border-radius: 3px;
-    color: var(--cg-text);
-  }
-  .play-hand {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-  }
-  .play-hand-label {
-    font-family: var(--cg-font-mono);
-    font-size: 12px;
-    color: var(--cg-sub);
-  }
-  .play-hand-cards {
-    margin: 0;
-    padding: 0;
-    list-style: none;
-    display: flex;
-    gap: 10px;
-    flex-wrap: wrap;
-  }
-  .play-card {
-    position: relative;
-    display: inline-flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    width: 54px;
-    height: 72px;
-    border: 1px solid var(--cg-ov);
-    border-radius: 4px;
-    background: var(--cg-mantle);
-    color: var(--cg-text);
-    font-family: var(--cg-font-mono);
-    font-size: 20px;
-    cursor: pointer;
-    padding: 0;
-    gap: 4px;
-  }
-  .play-card.red {
-    color: var(--cg-red);
-  }
-  .play-card.selected {
-    border-color: var(--cg-blue);
-    outline: 1px solid var(--cg-blue);
-  }
-  .play-card-key {
-    font-size: 10px;
-    color: var(--cg-ov);
-  }
-  .play-card-face {
-    font-size: 22px;
-  }
   .play-hint {
     font-size: 13px;
     color: var(--cg-sub);
@@ -804,9 +583,6 @@
   }
   .play-hint.thinking {
     color: var(--cg-peach);
-  }
-  .red {
-    color: var(--cg-red);
   }
 
   .overlay {

@@ -174,6 +174,10 @@ export function parseCard(card: Card): ParsedCard {
   };
 }
 
+export function suitGlyph(suit: Suit): string {
+  return SUIT_GLYPH[suit];
+}
+
 export function cardGlyph(card: Card): string {
   const p = parseCard(card);
   return `${p.rankLabel}${SUIT_GLYPH[p.suit]}`;
