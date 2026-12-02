@@ -1,0 +1,14 @@
+# ISMCTS + CleanSplit rollout leaf + uniform action prior.
+# Phase A reference config; identical to BaselineAgent::from_name("ismcts-cs").
+
+[search]
+kind = "ismcts"
+iterations = 500
+c_puct = 1.4
+
+[leaf]
+kind = "rollout"
+policy = "clean-split"
+
+[prior]
+kind = "uniform"

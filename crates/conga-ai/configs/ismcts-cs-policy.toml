@@ -1,0 +1,18 @@
+# ISMCTS + CleanSplit rollout leaf + m7 policy-net action prior.
+# The first config that exercises the prior slot; Phase A ablation
+# "does the m7 policy prior help ISMCTS pick between actions at low
+# visit counts".
+
+[search]
+kind = "ismcts"
+iterations = 500
+c_puct = 1.4
+
+[leaf]
+kind = "rollout"
+policy = "clean-split"
+
+[prior]
+kind = "policy-net"
+# weights omitted => the committed m7 model at
+# crates/conga-ai/assets/value_model_v1.json

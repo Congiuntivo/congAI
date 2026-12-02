@@ -1,0 +1,14 @@
+# ISMCTS + Greedy rollout leaf + uniform action prior.
+# Baseline for the A.4 "which leaf is cheaper per decision" comparison.
+
+[search]
+kind = "ismcts"
+iterations = 500
+c_puct = 1.4
+
+[leaf]
+kind = "rollout"
+policy = "greedy"
+
+[prior]
+kind = "uniform"

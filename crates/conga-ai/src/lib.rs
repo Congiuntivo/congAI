@@ -47,14 +47,18 @@ pub use driver::{DriverError, run_player};
 pub use encoding::{ENCODING_SIZE, ENCODING_VERSION, encode};
 pub use equity::{EquityTable, committed_table};
 pub use eval::{
-    BaselineAgent, DEFAULT_MAX_HANDS, EvalReport, MatchOutcome, PairedResult, RotationBatch,
-    RotationReport, RotationResult, report_from_pairs, report_from_rotations, run_batch, run_match,
-    run_match_from, run_match_n, run_paired, run_rotation_batch, run_rotation_n, wilson_ci,
+    BaselineAgent, DEFAULT_MAX_HANDS, DEFAULT_SEARCH_SAMPLES, EvalReport, MatchOutcome,
+    PairedResult, RotationBatch, RotationReport, RotationResult, report_from_pairs,
+    report_from_rotations, run_batch, run_match, run_match_from, run_match_n, run_paired,
+    run_rotation_batch, run_rotation_n, wilson_ci,
 };
 pub use features::{Features, extract as extract_features};
 pub use greedy::GreedyPlayer;
 pub use player::Player;
-pub use plug::{ActionPrior, LeafEvaluator, PolicyNetPrior, RolloutLeaf, Search, UniformPrior};
+pub use plug::{
+    ActionPrior, ComposedConfig, ConfigError, LeafConfig, LeafEvaluator, PolicyNetPrior,
+    PriorConfig, RolloutLeaf, RolloutPolicySpec, Search, SearchConfig, UniformPrior, build_player,
+};
 pub use random::RandomPlayer;
 pub use rule_based::RuleBasedPlayer;
 pub use score_aware::{DEFAULT_SCORE_AWARE_SAMPLES, ScoreAwarePlayer};

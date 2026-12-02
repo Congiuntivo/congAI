@@ -20,10 +20,15 @@
 //! search implementation. Per CLAUDE.md "no abstractions for single-use
 //! code"; the second use exists now.
 
+pub mod config;
 pub mod leaf;
 pub mod prior;
 pub mod search;
 
+pub use config::{
+    ComposedConfig, ConfigError, LeafConfig, PriorConfig, RolloutPolicySpec, SearchConfig,
+    build_player,
+};
 pub use leaf::{LeafEvaluator, RolloutLeaf};
 pub use prior::{ActionPrior, PolicyNetPrior, UniformPrior};
 pub use search::Search;

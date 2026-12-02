@@ -13,10 +13,13 @@ use conga_server::MatchState;
 use rand_chacha::ChaCha8Rng;
 use rand_core::SeedableRng;
 
+use std::path::Path;
+
 use crate::candidates::{CleanSplitCloseWrapper, DEFAULT_CLEAN_SPLIT_SAMPLES};
 use crate::composed::ComposedPlayer;
 use crate::greedy::GreedyPlayer;
 use crate::player::Player;
+use crate::plug::config::{ComposedConfig, ConfigError, build_player};
 use crate::plug::leaf::RolloutLeaf;
 use crate::plug::prior::UniformPrior;
 use crate::policy::PolicyPlayer;
@@ -767,6 +770,18 @@ impl BaselineAgent {
             )))),
             _ => None,
         }
+    }
+
+    /// Load a TOML `ComposedConfig` from `path` and build a
+    /// `BaselineAgent::Configured(Box<dyn Player>)` from it. A.3
+    /// introduces this as the file-backed complement to
+    /// [`BaselineAgent::from_name`]; the CLI routes anything that looks
+    /// like a path (contains `/` or ends in `.toml`) through this
+    /// factory and everything else through `from_name`.
+    pub fn from_path(path: &Path, seed: u64) -> Result<Self, ConfigError> {
+        let config = ComposedConfig::load(path)?;
+        let player = build_player(&config, seed)?;
+        Ok(BaselineAgent::Configured(player))
     }
 
     /// Can the agent called `name` play at a `seats`-seat table?

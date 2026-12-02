@@ -1,0 +1,14 @@
+# PIMC + CleanSplit rollout leaf + uniform action prior.
+# Ablation anchor; byte-equivalent to the legacy `search-cs` agent at
+# matched seed and samples (tests/compose_equivalence.rs pins this).
+
+[search]
+kind = "pimc"
+samples = 50
+
+[leaf]
+kind = "rollout"
+policy = "clean-split"
+
+[prior]
+kind = "uniform"

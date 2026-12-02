@@ -5,8 +5,8 @@ use clap::{Parser, Subcommand};
 
 use conga_ai::BaselineAgent;
 use conga_cli::{
-    build_equity, counterfactual_sweep, debug_hand, eval, mine_disagreements, play, replay,
-    self_play_batch, validate_tactic,
+    bench_agent, bench_grid, build_equity, counterfactual_sweep, debug_hand, eval,
+    mine_disagreements, play, replay, self_play_batch, validate_tactic,
 };
 
 #[derive(Parser)]
@@ -147,6 +147,55 @@ enum Command {
         /// Where to write the binary dataset file.
         #[arg(long)]
         out: PathBuf,
+    },
+    /// m9 slice A.3: run two plug-surface agents against each other.
+    /// Each `--a` / `--opponent` is either a `BaselineAgent::names()`
+    /// shortcut (e.g. `ismcts-cs`) or a path to a `ComposedConfig` TOML.
+    BenchAgent {
+        /// Agent spec: shortcut name or path to a .toml config.
+        /// `--config` is the m9-plan spelling; `--a` matches `eval`.
+        #[arg(long = "a", visible_alias = "config")]
+        agent: String,
+        /// Opponent spec: shortcut name or path to a .toml config.
+        #[arg(long = "opponent")]
+        opponent: String,
+        /// Number of paired deals (2 seats) or rotations (3-4 seats).
+        #[arg(long, default_value_t = 100)]
+        deals: u32,
+        /// Seats at the table.
+        #[arg(long, default_value_t = 2, value_parser = clap::value_parser!(u8).range(2..=4))]
+        seats: u8,
+        /// Base RNG seed. The agents' RNGs are derived from this.
+        #[arg(long)]
+        seed: u64,
+        /// Belief-samples per decision for named `search`-family
+        /// shortcuts. Ignored by configs that set their own budget.
+        #[arg(long, default_value_t = 50)]
+        samples: u32,
+    },
+    /// m9 slice A.3: run every `*.toml` in `--dir` against a shared
+    /// opponent, write results as a Markdown table.
+    BenchGrid {
+        /// Directory of `*.toml` configs to run.
+        #[arg(long)]
+        dir: PathBuf,
+        /// Shared opponent (shortcut name or path to a .toml config).
+        #[arg(long = "opponent")]
+        opponent: String,
+        /// Number of paired deals (2 seats) or rotations (3-4 seats)
+        /// per config.
+        #[arg(long, default_value_t = 100)]
+        deals: u32,
+        /// Seats at the table.
+        #[arg(long, default_value_t = 2, value_parser = clap::value_parser!(u8).range(2..=4))]
+        seats: u8,
+        /// Base RNG seed. The agents' RNGs are derived from this.
+        #[arg(long)]
+        seed: u64,
+        /// Belief-samples per decision for named `search`-family
+        /// shortcuts. Ignored by configs that set their own budget.
+        #[arg(long, default_value_t = 50)]
+        samples: u32,
     },
     /// Head-to-head evaluation of two baseline agents.
     Eval {
@@ -355,6 +404,50 @@ fn main() {
                 .map(|_| ())
             };
             if let Err(e) = result {
+                eprintln!("error: {e}");
+                std::process::exit(1);
+            }
+        }
+        Command::BenchAgent {
+            agent,
+            opponent,
+            deals,
+            seats,
+            seed,
+            samples,
+        } => {
+            let stdout = std::io::stdout().lock();
+            let opts = bench_agent::BenchOptions {
+                agent_spec: agent,
+                opponent_spec: opponent,
+                deals,
+                seats,
+                seed,
+                samples,
+            };
+            if let Err(e) = bench_agent::run(opts, stdout) {
+                eprintln!("error: {e}");
+                std::process::exit(1);
+            }
+        }
+        Command::BenchGrid {
+            dir,
+            opponent,
+            deals,
+            seats,
+            seed,
+            samples,
+        } => {
+            let stdout = std::io::stdout().lock();
+            let opts = bench_grid::GridOptions {
+                dir,
+                opponent_spec: opponent,
+                deals,
+                seats,
+                seed,
+                samples,
+            };
+            if let Err(e) = bench_grid::run(opts, stdout) {
                 eprintln!("error: {e}");
                 std::process::exit(1);
             }
