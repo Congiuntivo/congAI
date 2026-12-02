@@ -1,35 +1,35 @@
-// Unit tests for the extracted `/play` logic (D87). Pure functions
-// only: no DOM, no WASM engine — the mode machine's engine-facing
-// halves stay covered by the headless Rust tests and the deno smoke.
+// Unit tests for the extracted `/play` logic (D87, D88). Pure
+// functions only: no DOM, no WASM engine. The cursor cases port the
+// assertions of the TUI modules the logic mirrors
+// (`conga-tui::app`, `conga-tui::actions`), so both front-ends are
+// pinned to the same behaviour.
 import { describe, expect, it } from "vitest";
 import {
   actionBar,
   actionInLegal,
   actionLabel,
-  digitIndex,
+  addToMeldVariants,
+  cycleStep,
+  initialCursor,
+  layMeldVariants,
+  moveCursorLeft,
+  moveCursorRight,
   parseMatch,
+  rebuildHandOrder,
+  resolveActivate,
+  resolveClose,
   sameAction,
   serializeMatch,
+  swapCursorLeft,
+  swapCursorRight,
+  variantLabel,
   type MatchSnapshot,
 } from "./logic";
 import type { Action } from "../lib/engine";
 
 const AGENTS = ["random", "greedy", "rule-based", "score-aware", "clean-split-close"];
 
-describe("digitIndex", () => {
-  it("maps 1-9 to 0-8", () => {
-    expect(digitIndex("1")).toBe(0);
-    expect(digitIndex("9")).toBe(8);
-  });
-  it("rejects non-digits", () => {
-    expect(digitIndex("0")).toBeNull();
-    expect(digitIndex("a")).toBeNull();
-    expect(digitIndex("")).toBeNull();
-    expect(digitIndex("12")).toBeNull();
-  });
-});
-
-describe("sameAction", () => {
+describe("sameAction / actionInLegal / actionLabel", () => {
   it("matches string actions by identity", () => {
     expect(sameAction("DrawStock", "DrawStock")).toBe(true);
     expect(sameAction("DrawStock", "DrawDiscard")).toBe(false);
@@ -47,86 +47,205 @@ describe("sameAction", () => {
       sameAction(a, { LayMeld: { kind: "Run", cards: ["7C", "7D", "7H"] } }),
     ).toBe(false);
   });
-});
-
-describe("actionInLegal", () => {
-  it("finds a present action", () => {
+  it("finds a present action and rejects an absent one", () => {
     expect(actionInLegal("DrawStock", ["DrawStock"])).toBe(true);
-  });
-  it("rejects an absent action and an empty list", () => {
     expect(actionInLegal("DrawDiscard", ["DrawStock"])).toBe(false);
     expect(actionInLegal("DrawStock", [])).toBe(false);
   });
-});
-
-describe("actionLabel", () => {
-  it("labels bare actions by tag", () => {
-    expect(actionLabel("DrawStock")).toBe("DrawStock");
-  });
   it("labels card actions with tag and glyph", () => {
+    expect(actionLabel("DrawStock")).toBe("DrawStock");
     expect(actionLabel({ Discard: "7D" })).toBe("Discard 7♦");
     expect(actionLabel({ Close: "10H" })).toBe("Close 10♥");
   });
 });
 
-describe("actionBar", () => {
-  const barKey = (phase: Parameters<typeof actionBar>[0], legal: Action[]) =>
-    Object.fromEntries(
-      actionBar(phase, legal, "idle", 0, false).map((b) => [b.key, b]),
+describe("cursor movement (ports the TUI semantics)", () => {
+  it("left stops at stock", () => {
+    expect(moveCursorLeft("stock")).toBe("stock");
+    expect(moveCursorLeft("discard")).toBe("stock");
+    expect(moveCursorLeft(0)).toBe("discard");
+    expect(moveCursorLeft(3)).toBe(2);
+  });
+  it("right stops at the last hand card", () => {
+    expect(moveCursorRight("stock", 3)).toBe("discard");
+    expect(moveCursorRight("discard", 3)).toBe(0);
+    expect(moveCursorRight("discard", 0)).toBe("discard");
+    expect(moveCursorRight(2, 3)).toBe(2);
+    expect(moveCursorRight(1, 3)).toBe(2);
+  });
+});
+
+describe("initialCursor (first slot with a legal action)", () => {
+  it("prefers stock, then discard, then the first card", () => {
+    expect(initialCursor(["DrawStock", "DrawDiscard"], 7)).toBe("stock");
+    expect(initialCursor(["DrawDiscard"], 7)).toBe("discard");
+    expect(initialCursor(["Pass"], 7)).toBe(0);
+    expect(initialCursor([], 0)).toBe("stock");
+  });
+});
+
+describe("rebuildHandOrder (display order across observations)", () => {
+  it("keeps surviving cards in their displayed order and appends new ones", () => {
+    expect(rebuildHandOrder(["a", "b", "c"], ["b", "c", "d"])).toEqual([
+      "b",
+      "c",
+      "d",
+    ]);
+  });
+  it("reorder survives, new cards go to the end", () => {
+    expect(rebuildHandOrder(["c", "a", "b"], ["a", "b", "d"])).toEqual([
+      "a",
+      "b",
+      "d",
+    ]);
+    expect(rebuildHandOrder(["b", "a"], ["a", "b", "c"])).toEqual([
+      "b",
+      "a",
+      "c",
+    ]);
+  });
+  it("empty prior yields the canonical order", () => {
+    expect(rebuildHandOrder([], ["x", "y"])).toEqual(["x", "y"]);
+  });
+});
+
+describe("swapCursorLeft / swapCursorRight (the TUI reorder)", () => {
+  it("swaps with the neighbour and the cursor follows the card", () => {
+    expect(swapCursorLeft(["a", "b", "c"], 2)).toEqual({
+      order: ["a", "c", "b"],
+      cursor: 1,
+    });
+    expect(swapCursorRight(["a", "b", "c"], 0)).toEqual({
+      order: ["b", "a", "c"],
+      cursor: 1,
+    });
+  });
+  it("does nothing at the edges or on piles", () => {
+    expect(swapCursorLeft(["a", "b"], 0)).toBeNull();
+    expect(swapCursorLeft(["a", "b"], 5)).toBeNull();
+    expect(swapCursorRight(["a", "b"], 1)).toBeNull();
+    expect(swapCursorLeft(["a", "b"], "stock")).toBeNull();
+    expect(swapCursorRight(["a", "b"], "discard")).toBeNull();
+  });
+});
+
+describe("resolveActivate (Enter on the pointed tile)", () => {
+  it("draws from stock and takes the discard when legal", () => {
+    expect(resolveActivate("stock", [], ["DrawStock"])).toEqual({
+      ok: true,
+      action: "DrawStock",
+    });
+    expect(resolveActivate("discard", [], ["DrawDiscard"])).toEqual({
+      ok: true,
+      action: "DrawDiscard",
+    });
+  });
+  it("rejects illegal draws with a message", () => {
+    expect(resolveActivate("stock", [], ["DrawDiscard"]).ok).toBe(false);
+    expect(resolveActivate("discard", [], ["DrawStock"]).ok).toBe(false);
+  });
+  it("discards the pointed card when legal", () => {
+    expect(resolveActivate(1, ["7D", "8C"], [{ Discard: "8C" }])).toEqual({
+      ok: true,
+      action: { Discard: "8C" },
+    });
+  });
+  it("rejects an illegal discard and a past-the-end cursor", () => {
+    const r = resolveActivate(1, ["7D", "8C"], [{ Discard: "7D" }]);
+    expect(r.ok).toBe(false);
+    expect(r.message).toBe("8♣ is not a legal discard right now");
+    expect(resolveActivate(9, ["7D"], ["Pass"]).message).toBe(
+      "cursor is past the end of the hand",
     );
-
-  it("draw phase enables both draws when both are legal", () => {
-    const bar = barKey("Draw", ["DrawStock", "DrawDiscard"]);
-    expect(bar.d.enabled).toBe(true);
-    expect(bar.t.enabled).toBe(true);
-    expect(bar.c).toBeUndefined();
   });
+});
 
-  it("draw phase greys out an illegal draw", () => {
-    const bar = barKey("Draw", ["DrawStock"]);
-    expect(bar.d.enabled).toBe(true);
-    expect(bar.t.enabled).toBe(false);
+describe("resolveClose (c on the pointed card)", () => {
+  it("closes the pointed card when legal", () => {
+    expect(resolveClose(0, ["7D"], [{ Close: "7D" }])).toEqual({
+      ok: true,
+      action: { Close: "7D" },
+    });
   });
-
-  it("discard phase enables close only when a Close is legal, and marks it hot", () => {
-    const noClose = barKey("Discard", [{ Discard: "7D" }, { Discard: "8C" }]);
-    expect(noClose.x.enabled).toBe(true);
-    expect(noClose.c.enabled).toBe(false);
-    expect(noClose.c.hot).toBe(false);
-
-    const withClose = barKey("Discard", [{ Discard: "7D" }, { Close: "7D" }]);
-    expect(withClose.c.enabled).toBe(true);
-    expect(withClose.c.hot).toBe(true);
+  it("demands a hand card and rejects illegal closes", () => {
+    expect(resolveClose("stock", ["7D"], [{ Close: "7D" }]).message).toBe(
+      "move the cursor onto a hand card first",
+    );
+    expect(resolveClose(0, ["7D"], [{ Close: "8C" }]).message).toBe(
+      "closing with 7♦ is not legal right now",
+    );
   });
+});
 
-  it("showdown phase wires meld, add and pass to legality", () => {
-    const bar = barKey("Showdown", ["Pass"]);
+describe("meld cycle variants (engine truth only)", () => {
+  const lay: Action = { LayMeld: { kind: "Set", cards: ["8C", "8D", "8S"] } };
+  const add: Action = { AddToMeld: { card: "7H", meld_index: 1 } };
+
+  it("filters the legal list by variant kind", () => {
+    expect(layMeldVariants([lay, "Pass", add])).toEqual([lay]);
+    expect(addToMeldVariants([lay, "Pass", add])).toEqual([add]);
+    expect(layMeldVariants(["Pass"])).toEqual([]);
+  });
+  it("cycles with wrap-around both ways", () => {
+    expect(cycleStep(0, 3, 1)).toBe(1);
+    expect(cycleStep(2, 3, 1)).toBe(0);
+    expect(cycleStep(0, 3, -1)).toBe(2);
+  });
+  it("labels variants for the list", () => {
+    expect(variantLabel(lay)).toBe("Set: 8♣ 8♦ 8♠");
+    expect(variantLabel(add)).toBe("meld [2] ← 7♥");
+  });
+});
+
+describe("actionBar", () => {
+  const hand = ["7D", "8C"];
+  const input = {
+    cursor: 1 as const,
+    handOrder: hand,
+    legal: [{ Discard: "8C" }, { Close: "8C" }, "Pass"] as Action[],
+    mode: "idle" as const,
+    matchOver: false,
+  };
+  const byKey = (bar: ReturnType<typeof actionBar>) =>
+    Object.fromEntries(bar.map((b) => [b.key, b]));
+
+  it("enables act and close exactly when the pointed card resolves", () => {
+    const bar = byKey(actionBar(input));
+    expect(bar["↵"].enabled).toBe(true);
+    expect(bar.c.enabled).toBe(true);
+    expect(bar.c.hot).toBe(true);
     expect(bar.m.enabled).toBe(false);
     expect(bar.a.enabled).toBe(false);
     expect(bar.p.enabled).toBe(true);
+    expect(bar.n.enabled).toBe(false);
   });
 
-  it("phase buttons are dead while a pick mode is active, confirm and cancel are not", () => {
-    const bar = actionBar("Discard", [{ Discard: "7D" }], "meld", 2, false);
-    const byKey = Object.fromEntries(bar.map((b) => [b.key, b]));
-    expect(byKey.x.enabled).toBe(false);
-    expect(byKey["↵"].enabled).toBe(true);
-    expect(byKey.esc.enabled).toBe(true);
-    expect(byKey.n.enabled).toBe(false);
+  it("greys out act when the pointed card is not a legal discard", () => {
+    const bar = byKey(
+      actionBar({ ...input, cursor: 0, legal: [{ Discard: "8C" }] }),
+    );
+    expect(bar["↵"].enabled).toBe(false);
+    expect(bar.c.enabled).toBe(false);
   });
 
-  it("meld confirm needs at least one selected card", () => {
-    const none = actionBar("Showdown", ["Pass"], "meld", 0, false);
-    expect(none.find((b) => b.key === "↵")?.enabled).toBe(false);
-    const some = actionBar("Showdown", ["Pass"], "meld", 1, false);
-    expect(some.find((b) => b.key === "↵")?.enabled).toBe(true);
+  it("enables meld and add when variants exist", () => {
+    const lay: Action = { LayMeld: { kind: "Set", cards: ["7D", "8C", "9S"] } };
+    const add: Action = { AddToMeld: { card: "7D", meld_index: 0 } };
+    const bar = byKey(actionBar({ ...input, legal: [lay, add] }));
+    expect(bar.m.enabled).toBe(true);
+    expect(bar.a.enabled).toBe(true);
+    expect(bar.p.enabled).toBe(false);
+  });
+
+  it("cycle modes collapse the bar to commit and cancel", () => {
+    const bar = byKey(actionBar({ ...input, mode: "laymeld" }));
+    expect(Object.keys(bar).sort()).toEqual(["esc", "↵"]);
+    expect(bar["↵"].enabled).toBe(true);
+    expect(bar.esc.enabled).toBe(true);
   });
 
   it("new match follows the match-over state", () => {
-    const live = barKey("Draw", ["DrawStock"]);
-    expect(live.n.enabled).toBe(false);
-    const over = actionBar("Draw", ["DrawStock"], "idle", 0, true);
-    expect(over.find((b) => b.key === "n")?.enabled).toBe(true);
+    expect(byKey(actionBar({ ...input, matchOver: true })).n.enabled).toBe(true);
   });
 });
 

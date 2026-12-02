@@ -1,34 +1,89 @@
 // Pure `/play` decision logic, extracted from App.svelte so Vitest can
-// pin it without a DOM or the WASM engine (D87). The component keeps
-// only state plumbing: engine calls, keyboard wiring, localStorage.
+// pin it without a DOM or the WASM engine (D87). Slice 4c ports the
+// TUI's cursor interaction (m2 slices 10-11): the same pure rules the
+// `conga-tui` actions/driver modules carry, translated to the web
+// types, so both front-ends behave identically.
 import {
   actionCard,
   actionTag,
   cardGlyph,
   type Action,
-  type Phase,
+  type Card,
 } from "../lib/engine";
 
-export type Mode = "idle" | "discard" | "close" | "meld" | "addmeld";
+/// Interaction mode. `idle` is cursor-driven Normal mode; the two
+/// cycle modes hold the engine's own filtered legal actions.
+export type Mode = "idle" | "laymeld" | "addmeld";
 
-export const MODE_LABEL: Record<Mode, string> = {
-  idle: "",
-  discard: "pick a card to discard (1-9, esc to cancel)",
-  close: "pick a card to close with (1-9, esc to cancel)",
-  meld: "pick cards for a meld (1-9 to toggle, enter to confirm, esc to cancel)",
-  addmeld:
-    "pick a table meld (1-9 on meld row) then a hand card (1-9, esc to cancel)",
-};
+// --- cursor ----------------------------------------------------------
 
-/// Map a digit key to a 0-based hand position. Non-digits return null.
-export function digitIndex(key: string): number | null {
-  if (!/^[1-9]$/.test(key)) return null;
-  return Number.parseInt(key, 10) - 1;
+/// Where the cursor sits: a pile tile or a hand display position.
+export type CursorPos = "stock" | "discard" | number;
+
+/// Port of `conga_tui::app::initial_cursor`: the first slot that has
+/// a legal action.
+export function initialCursor(legal: Action[], handSize: number): CursorPos {
+  if (actionInLegal("DrawStock", legal)) return "stock";
+  if (actionInLegal("DrawDiscard", legal)) return "discard";
+  if (handSize > 0) return 0;
+  return "stock";
 }
 
-/// Structural equality on `Action`: same variant, same payload. The
-/// engine serialises actions as one-key objects, so comparing the key
-/// plus a JSON round-trip is exact for every variant.
+/// Port of `AppState::move_cursor_left`: stops at Stock.
+export function moveCursorLeft(cursor: CursorPos): CursorPos {
+  if (cursor === "stock") return "stock";
+  if (cursor === "discard") return "stock";
+  if (cursor === 0) return "discard";
+  return cursor - 1;
+}
+
+/// Port of `AppState::move_cursor_right`: stops at the last hand card.
+export function moveCursorRight(cursor: CursorPos, handSize: number): CursorPos {
+  if (cursor === "stock") return "discard";
+  if (cursor === "discard") return handSize > 0 ? 0 : "discard";
+  return cursor + 1 < handSize ? cursor + 1 : cursor;
+}
+
+/// Port of `app::rebuild_hand_order`: keep cards that survive (in
+/// their displayed order), drop the rest, append newly-dealt cards.
+export function rebuildHandOrder(prior: Card[], newHand: Card[]): Card[] {
+  const next = prior.filter((c) => newHand.includes(c));
+  for (const c of newHand) {
+    if (!next.includes(c)) next.push(c);
+  }
+  return next;
+}
+
+/// Result of a reorder: the swapped display order and where the
+/// cursor ended up. `null` when there is nothing to swap (non-hand
+/// cursor, or already at the edge). Pure so Vitest can pin it.
+export interface Swap {
+  order: Card[];
+  cursor: number;
+}
+
+/// Port of `AppState::swap_cursor_left`: the cursor follows the card.
+export function swapCursorLeft(order: Card[], cursor: CursorPos): Swap | null {
+  if (typeof cursor !== "number" || cursor <= 0 || cursor >= order.length) {
+    return null;
+  }
+  const next = [...order];
+  [next[cursor - 1], next[cursor]] = [next[cursor], next[cursor - 1]];
+  return { order: next, cursor: cursor - 1 };
+}
+
+/// Port of `AppState::swap_cursor_right`.
+export function swapCursorRight(order: Card[], cursor: CursorPos): Swap | null {
+  if (typeof cursor !== "number" || cursor + 1 >= order.length) {
+    return null;
+  }
+  const next = [...order];
+  [next[cursor], next[cursor + 1]] = [next[cursor + 1], next[cursor]];
+  return { order: next, cursor: cursor + 1 };
+}
+
+// --- action resolution -----------------------------------------------
+
 export function sameAction(a: Action, b: Action): boolean {
   if (typeof a === "string" || typeof b === "string") return a === b;
   const aKey = Object.keys(a)[0];
@@ -49,150 +104,195 @@ export function actionLabel(action: Action): string {
   return tag;
 }
 
-// --- Action bar (the mockup's [d]raw [t]ake buttons) ------------------
+export interface Resolution {
+  ok: boolean;
+  action?: Action;
+  message?: string;
+}
+
+const ok = (action: Action): Resolution => ({ ok: true, action });
+const reject = (message: string): Resolution => ({ ok: false, message });
+
+/// Port of `conga_tui::actions::resolve_activate`: Enter on the
+/// pointed tile — draw from stock, take the discard, or discard the
+/// pointed card.
+export function resolveActivate(
+  cursor: CursorPos,
+  handOrder: Card[],
+  legal: Action[],
+): Resolution {
+  if (cursor === "stock") {
+    return actionInLegal("DrawStock", legal)
+      ? ok("DrawStock")
+      : reject("drawing from stock is not legal right now");
+  }
+  if (cursor === "discard") {
+    return actionInLegal("DrawDiscard", legal)
+      ? ok("DrawDiscard")
+      : reject("drawing from the discard pile is not legal right now");
+  }
+  const card = handOrder[cursor];
+  if (!card) return reject("cursor is past the end of the hand");
+  const act: Action = { Discard: card };
+  return actionInLegal(act, legal)
+    ? ok(act)
+    : reject(`${cardGlyph(card)} is not a legal discard right now`);
+}
+
+/// Port of `actions::resolve_close`: close with the pointed card.
+export function resolveClose(
+  cursor: CursorPos,
+  handOrder: Card[],
+  legal: Action[],
+): Resolution {
+  if (typeof cursor !== "number") {
+    return reject("move the cursor onto a hand card first");
+  }
+  const card = handOrder[cursor];
+  if (!card) return reject("cursor is past the end of the hand");
+  const act: Action = { Close: card };
+  return actionInLegal(act, legal)
+    ? ok(act)
+    : reject(`closing with ${cardGlyph(card)} is not legal right now`);
+}
+
+// --- meld cycle modes --------------------------------------------------
+
+const isLayMeld = (a: Action) => typeof a === "object" && "LayMeld" in a;
+const isAddToMeld = (a: Action) => typeof a === "object" && "AddToMeld" in a;
+
+/// The engine enumerates every legal meld variant; the cycle modes
+/// only offer those, so a commit can never fail.
+export function layMeldVariants(legal: Action[]): Action[] {
+  return legal.filter(isLayMeld);
+}
+
+export function addToMeldVariants(legal: Action[]): Action[] {
+  return legal.filter(isAddToMeld);
+}
+
+/// Cycle movement rotates, mirroring `actions::resolve_cycle`.
+export function cycleStep(index: number, length: number, dir: -1 | 1): number {
+  return (index + dir + length) % length;
+}
+
+/// One line per cycle variant, e.g. `Set: 8♣ 8♦ 8♠` or
+/// `meld [2] ← 7♥`.
+export function variantLabel(variant: Action): string {
+  if (typeof variant === "object" && "LayMeld" in variant) {
+    const { kind, cards } = variant.LayMeld;
+    return `${kind}: ${cards.map(cardGlyph).join(" ")}`;
+  }
+  if (typeof variant === "object" && "AddToMeld" in variant) {
+    const { card, meld_index } = variant.AddToMeld;
+    return `meld [${meld_index + 1}] ← ${cardGlyph(card)}`;
+  }
+  return actionLabel(variant);
+}
+
+// --- action bar ---------------------------------------------------------
 
 export type BarClick =
-  | { type: "submit"; action: Action }
-  | { type: "mode"; mode: Exclude<Mode, "idle"> }
-  | { type: "confirm" }
+  | { type: "activate" }
+  | { type: "close" }
+  | { type: "pass" }
+  | { type: "laymeld" }
+  | { type: "addmeld" }
+  | { type: "commit" }
   | { type: "cancel" }
   | { type: "newmatch" };
 
 export interface BarButton {
-  /** Keybinding shown on the button itself. */
+  /// Keybinding shown on the button itself.
   key: string;
   label: string;
   click: BarClick;
   enabled: boolean;
-  /** Highlighted border: the close button when closing is legal. */
+  /** Highlighted border: the close button while a close is legal. */
   hot: boolean;
 }
 
-const isDiscard = (a: Action) => typeof a === "object" && "Discard" in a;
-const isClose = (a: Action) => typeof a === "object" && "Close" in a;
-const isLayMeld = (a: Action) => typeof a === "object" && "LayMeld" in a;
-const isAddToMeld = (a: Action) => typeof a === "object" && "AddToMeld" in a;
-
-function hasKind(legal: Action[], pred: (a: Action) => boolean): boolean {
-  return legal.some(pred);
-}
-
-/// Whether any AddToMeld is legal — the mouse path into add-to-meld
-/// (clicking a meld row enters the mode directly).
-export function hasAddToMeld(legal: Action[]): boolean {
-  return hasKind(legal, isAddToMeld);
+export interface BarInput {
+  cursor: CursorPos;
+  handOrder: Card[];
+  legal: Action[];
+  mode: Mode;
+  matchOver: boolean;
 }
 
 /**
- * The always-visible action bar. Phase buttons mirror the keyboard:
- * enabled exactly when the engine's legal list contains a matching
- * action, dead while a pick-a-card mode is active (as the keys are).
- * `confirm` appears only in meld mode, gated on a non-empty
- * selection. `new match` follows the `n` key: live only once the
- * match has ended.
+ * The always-visible action bar. Every button mirrors a key and is
+ * enabled exactly when that key would resolve to a legal action, so
+ * the bar is both the legend and the mouse surface, and its greyed
+ * states are engine truth.
  */
-export function actionBar(
-  phase: Phase,
-  legal: Action[],
-  mode: Mode,
-  selectedCount: number,
-  matchOver: boolean,
-): BarButton[] {
-  const buttons: BarButton[] = [];
-  const active = mode === "idle";
-
-  if (phase === "Draw") {
-    buttons.push(
+export function actionBar(input: BarInput): BarButton[] {
+  if (input.mode !== "idle") {
+    return [
       {
-        key: "d",
-        label: "draw",
-        click: { type: "submit", action: "DrawStock" },
-        enabled: active && actionInLegal("DrawStock", legal),
-        hot: false,
-      },
-      {
-        key: "t",
-        label: "take",
-        click: { type: "submit", action: "DrawDiscard" },
-        enabled: active && actionInLegal("DrawDiscard", legal),
-        hot: false,
-      },
-    );
-  } else if (phase === "Discard") {
-    const closeOk = active && hasKind(legal, isClose);
-    buttons.push(
-      {
-        key: "x",
-        label: "discard",
-        click: { type: "mode", mode: "discard" },
-        enabled: active && hasKind(legal, isDiscard),
-        hot: false,
-      },
-      {
-        key: "c",
-        label: "close",
-        click: { type: "mode", mode: "close" },
-        enabled: closeOk,
-        hot: closeOk,
-      },
-    );
-  } else if (phase === "Showdown") {
-    buttons.push(
-      {
-        key: "m",
-        label: "meld",
-        click: { type: "mode", mode: "meld" },
-        enabled: active && hasKind(legal, isLayMeld),
-        hot: false,
-      },
-      {
-        key: "a",
-        label: "add",
-        click: { type: "mode", mode: "addmeld" },
-        enabled: active && hasKind(legal, isAddToMeld),
-        hot: false,
-      },
-      {
-        key: "p",
-        label: "pass",
-        click: { type: "submit", action: "Pass" },
-        enabled: active && actionInLegal("Pass", legal),
-        hot: false,
-      },
-    );
-  }
-
-  if (mode !== "idle") {
-    if (mode === "meld") {
-      buttons.push({
         key: "↵",
-        label: "confirm",
-        click: { type: "confirm" },
-        enabled: selectedCount > 0,
+        label: "commit",
+        click: { type: "commit" },
+        enabled: true,
         hot: false,
-      });
-    }
-    buttons.push({
-      key: "esc",
-      label: "cancel",
-      click: { type: "cancel" },
-      enabled: true,
-      hot: false,
-    });
+      },
+      {
+        key: "esc",
+        label: "cancel",
+        click: { type: "cancel" },
+        enabled: true,
+        hot: false,
+      },
+    ];
   }
-
-  buttons.push({
-    key: "n",
-    label: "new match",
-    click: { type: "newmatch" },
-    enabled: matchOver,
-    hot: false,
-  });
-
-  return buttons;
+  const close = resolveClose(input.cursor, input.handOrder, input.legal);
+  return [
+    {
+      key: "↵",
+      label: "act",
+      click: { type: "activate" },
+      enabled: resolveActivate(input.cursor, input.handOrder, input.legal).ok,
+      hot: false,
+    },
+    {
+      key: "c",
+      label: "close",
+      click: { type: "close" },
+      enabled: close.ok,
+      hot: close.ok,
+    },
+    {
+      key: "m",
+      label: "meld",
+      click: { type: "laymeld" },
+      enabled: layMeldVariants(input.legal).length > 0,
+      hot: false,
+    },
+    {
+      key: "a",
+      label: "add",
+      click: { type: "addmeld" },
+      enabled: addToMeldVariants(input.legal).length > 0,
+      hot: false,
+    },
+    {
+      key: "p",
+      label: "pass",
+      click: { type: "pass" },
+      enabled: actionInLegal("Pass", input.legal),
+      hot: false,
+    },
+    {
+      key: "n",
+      label: "new match",
+      click: { type: "newmatch" },
+      enabled: input.matchOver,
+      hot: false,
+    },
+  ];
 }
 
-// --- Match persistence ----------------------------------------------
+// --- match persistence ----------------------------------------------
 
 export interface MatchSnapshot {
   version: 1;

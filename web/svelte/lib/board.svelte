@@ -2,30 +2,39 @@
   // Shared board renderer (the plan's slice-5 `board.svelte`, promoted
   // early so the home preview can reuse it). Renders one seat's view
   // of the table: opponent, stock/discard piles, melds on table and
-  // the own hand. `/play` mounts it live with interactive cards;
-  // `/replays` will mount it on `replay_log_to_step` snapshots; the
-  // home preview mounts it on a fixed-seed opening observation.
-  import { parseCard, suitGlyph, type Observation } from "./engine";
-  import type { Snippet } from "svelte";
+  // the own hand. `/play` mounts it with the TUI-parity cursor
+  // interaction (D88): piles and cards highlight under the cursor and
+  // report clicks; `/replays` will mount it on `replay_log_to_step`
+  // snapshots; the home preview mounts it on a fixed-seed opening
+  // observation.
+  import { parseCard, suitGlyph, type Card, type Observation } from "./engine";
 
   interface Props {
     obs: Observation;
-    /** Hand positions highlighted as selected (meld mode in /play). */
-    selected?: number[];
-    /** When set, hand cards render as buttons that report clicks. */
+    /** Display order of the own hand (reorder in /play). Defaults to
+     *  the observation's canonical order. */
+    handOrder?: Card[];
+    /** Where the /play cursor sits: a pile tile or a hand index. */
+    cursor?: "stock" | "discard" | number | null;
+    /** When set, hand cards report clicks (the /play pointer). */
     oncard?: (index: number) => void;
-    /** When set, meld rows render as buttons that report clicks. */
-    onmeld?: (index: number) => void;
-    /** Meld row highlighted as the add-to-meld target. */
-    selectedMeld?: number | null;
+    /** When set, the stock and discard tiles report clicks. */
+    ontile?: (tile: "stock" | "discard") => void;
     /** Cutout label on the table border. `null` hides it. */
     label?: string | null;
     /** Optional extra row at the bottom of the box (/play's hint). */
-    children?: Snippet;
+    children?: import("svelte").Snippet;
   }
 
-  let { obs, selected = [], oncard, onmeld, selectedMeld = null, label = "/play", children }: Props =
-    $props();
+  let {
+    obs,
+    handOrder = obs.own_hand,
+    cursor = null,
+    oncard,
+    ontile,
+    label = "/play",
+    children,
+  }: Props = $props();
 </script>
 
 <section class="table">
@@ -41,11 +50,37 @@
   <div class="midrow">
     <div class="pile">
       <span class="pile-label">stock</span>
-      <span class="pile-count mono">{obs.stock_size}</span>
+      {#if ontile}
+        <button
+          type="button"
+          class="pile-tile mono"
+          class:hovered={cursor === "stock"}
+          onclick={() => ontile?.("stock")}
+          tabindex="-1"
+        >{obs.stock_size}</button>
+      {:else}
+        <span class="pile-count mono">{obs.stock_size}</span>
+      {/if}
     </div>
     <div class="pile">
       <span class="pile-label">discard</span>
-      {#if obs.top_discard}
+      {#if ontile}
+        <button
+          type="button"
+          class="pile-tile mono"
+          class:hovered={cursor === "discard"}
+          class:red={obs.top_discard ? parseCard(obs.top_discard).isRed : false}
+          onclick={() => ontile?.("discard")}
+          tabindex="-1"
+        >
+          {#if obs.top_discard}
+            {@const t = parseCard(obs.top_discard)}
+            {t.rankLabel}{suitGlyph(t.suit)}
+          {:else}
+            ·
+          {/if}
+        </button>
+      {:else if obs.top_discard}
         {@const t = parseCard(obs.top_discard)}
         <span class="pile-card mono" class:red={t.isRed}>{t.rankLabel}{suitGlyph(t.suit)}</span>
       {:else}
@@ -60,33 +95,14 @@
       <ol class="melds-list">
         {#each obs.melds_on_table as meld, mi}
           <li>
-            {#if onmeld}
-              <button
-                type="button"
-                class="meld-row mono"
-                class:selected={selectedMeld === mi}
-                onclick={() => onmeld?.(mi)}
-                tabindex="-1"
-              >
-                <span class="melds-idx">[{mi + 1}]</span>
-                <span>{meld.kind}</span>
-                <span class="melds-cards">
-                  {#each meld.cards as card}
-                    {@const p = parseCard(card)}
-                    <span class="card-mini mono" class:red={p.isRed}>{p.rankLabel}{suitGlyph(p.suit)}</span>
-                  {/each}
-                </span>
-              </button>
-            {:else}
-              <span class="melds-idx mono">[{mi + 1}]</span>
-              <span class="mono">{meld.kind}</span>
-              <span class="melds-cards">
-                {#each meld.cards as card}
-                  {@const p = parseCard(card)}
-                  <span class="card-mini mono" class:red={p.isRed}>{p.rankLabel}{suitGlyph(p.suit)}</span>
-                {/each}
-              </span>
-            {/if}
+            <span class="melds-idx mono">[{mi + 1}]</span>
+            <span class="mono">{meld.kind}</span>
+            <span class="melds-cards">
+              {#each meld.cards as card}
+                {@const p = parseCard(card)}
+                <span class="card-mini mono" class:red={p.isRed}>{p.rankLabel}{suitGlyph(p.suit)}</span>
+              {/each}
+            </span>
           </li>
         {/each}
       </ol>
@@ -96,7 +112,7 @@
   <div class="hand">
     <span class="hand-label">your hand · phase {obs.phase}</span>
     <ol class="hand-cards">
-      {#each obs.own_hand as card, i}
+      {#each handOrder as card, i}
         {@const p = parseCard(card)}
         <li>
           {#if oncard}
@@ -104,11 +120,10 @@
               type="button"
               class="card mono"
               class:red={p.isRed}
-              class:selected={selected.includes(i)}
+              class:hovered={cursor === i}
               onclick={() => oncard?.(i)}
               tabindex="-1"
             >
-              <span class="card-key">{i + 1}</span>
               <span class="card-face">{p.rankLabel}{suitGlyph(p.suit)}</span>
             </button>
           {:else}
@@ -173,7 +188,8 @@
     color: var(--cg-sub);
   }
   .pile-count,
-  .pile-card {
+  .pile-card,
+  .pile-tile {
     display: inline-flex;
     width: 54px;
     height: 72px;
@@ -184,6 +200,13 @@
     font-size: 20px;
     color: var(--cg-text);
     background: var(--cg-mantle);
+  }
+  .pile-tile {
+    cursor: pointer;
+  }
+  .pile-tile.hovered,
+  .pile-tile:hover {
+    border-color: var(--cg-blue);
   }
   .pile-empty {
     color: var(--cg-ov);
@@ -210,25 +233,6 @@
     gap: 10px;
     align-items: center;
     color: var(--cg-sub);
-  }
-  .meld-row {
-    display: inline-flex;
-    gap: 10px;
-    align-items: center;
-    padding: 2px 6px;
-    border: 1px solid transparent;
-    border-radius: 4px;
-    background: transparent;
-    color: var(--cg-sub);
-    font-family: var(--cg-font-mono);
-    cursor: pointer;
-  }
-  .meld-row:hover {
-    color: var(--cg-text);
-  }
-  .meld-row.selected {
-    border-color: var(--cg-blue);
-    color: var(--cg-text);
   }
   .melds-idx {
     color: var(--cg-blue);
@@ -285,13 +289,10 @@
   .card.red {
     color: var(--cg-red);
   }
-  .card.selected {
+  .card.hovered,
+  .card:hover {
     border-color: var(--cg-blue);
     outline: 1px solid var(--cg-blue);
-  }
-  .card-key {
-    font-size: 10px;
-    color: var(--cg-ov);
   }
   .card-face {
     font-size: 22px;
