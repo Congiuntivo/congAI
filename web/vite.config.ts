@@ -24,6 +24,7 @@ export default defineConfig({
       input: {
         play: resolve(__dirname, "svelte/play/index.ts"),
         home: resolve(__dirname, "svelte/home/index.ts"),
+        replay: resolve(__dirname, "svelte/replay/index.ts"),
       },
       output: {
         entryFileNames: "[name].js",

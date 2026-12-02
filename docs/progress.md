@@ -10,7 +10,8 @@ Claude updates this file at every stop. A new session reads it first.
 - Slice 4b committed (D87): `/play` has the mockup's action bar — always-visible buttons that print their keybindings and grey out per the live legal list — plus full mouse parity, with the island's decision logic extracted to `web/svelte/play/logic.ts` and pinned by Vitest (`npm test`). The mockup's log pane is deferred. Home stays engine-driven (Simone approved the WASM download on the landing page).
 - Slice 4c committed (D88), from Simone's playthrough: `/play`'s interaction is now the TUI's cursor model (`←/→` point, `↵` act, `c` close, `⇧←/→` reorder, `m`/`a` legal-variant cycles) — digit selection and the `x`-mode are gone, and with them the footer 1-4 navigation conflict (suppressed on `/play` via `data-island-keys`). 30 Vitest cases port the TUI's own cursor/reorder/resolve assertions to the web module.
 - Slice 4d committed (D89): the action log pane lands (last 6 actions, newest first, `took 10♥` prose for draws) and the AI move delay rises to 300 ms, so the bot's reply to your move stays readable.
-- Next: slice 5 — replay viewer + 3 curated replays, reusing `web/svelte/lib/board.svelte` and `engine.ts`.
+- Slice 5 committed (D90, executing D81): the replay viewer at `/replays` with three curated logs (clean-split win seed 11, score-aware comeback seed 29, stalemate exhibit seed 4), a pattern-scanning curation tool (`crates/conga-wasm/examples/gen_replays.rs`), a native terminal guard over the committed logs, and the scrubber state machine under Vitest (45 cases total across both islands).
+- Next: slice 6 — deployment pipeline (GH Actions, wasm + islands + zola, size in the job summary) + milestone wrap.
 - Last accepted tag: `m8-accepted`
 
 ## Done

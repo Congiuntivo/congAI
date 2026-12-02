@@ -343,11 +343,13 @@ dependencies = [
  "conga-ai",
  "conga-core",
  "conga-rules",
+ "conga-server",
  "rand_chacha",
  "rand_core 0.10.1",
  "serde",
  "serde-wasm-bindgen",
  "serde_json",
+ "tokio",
  "wasm-bindgen",
 ]
 

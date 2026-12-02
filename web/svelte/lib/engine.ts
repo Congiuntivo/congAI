@@ -54,6 +54,15 @@ export interface HandResult {
   terminal: Terminal;
 }
 
+/** One replayed frame from `replay_log_to_step`: every seat's view of
+ *  the state after `step` actions, hidden information included. */
+export interface ReplaySnapshot {
+  step: number;
+  observations_per_seat: Observation[];
+  current_seat: number;
+  hand_result: HandResult | null;
+}
+
 /** Opaque handle. The wasm-bindgen glue tracks the Rust pointer. */
 export type JsGameHandle = { readonly __brand: "JsGameHandle" };
 
@@ -72,6 +81,9 @@ export interface Engine {
   currentSeat(h: JsGameHandle): number;
   handResult(h: JsGameHandle): HandResult | null;
   gameLogJson(h: JsGameHandle): string;
+  /** Replay a serialized hand log to `step` applied actions and
+   *  return every seat's view of that state. */
+  replayLogToStep(logJson: string, step: number): ReplaySnapshot;
   agentNames(): string[];
   /** Release the Rust-side memory. The pointer is unusable after. */
   free(h: JsGameHandle): void;
@@ -93,6 +105,7 @@ interface RawModule {
   current_seat(h: JsGameHandle): number;
   hand_result(h: JsGameHandle): unknown;
   game_log_json(h: JsGameHandle): string;
+  replay_log_to_step(log: string, step: number): unknown;
   agent_names(): unknown;
 }
 
@@ -121,6 +134,8 @@ export async function loadEngine(baseUrl: string): Promise<Engine> {
     currentSeat: (h) => m.current_seat(h),
     handResult: (h) => m.hand_result(h) as HandResult | null,
     gameLogJson: (h) => m.game_log_json(h),
+    replayLogToStep: (log, step) =>
+      m.replay_log_to_step(log, step) as ReplaySnapshot,
     agentNames: () => m.agent_names() as string[],
     free: (h) => {
       // wasm-bindgen generates a .free() method on the handle class.

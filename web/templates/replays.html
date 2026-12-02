@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+
+{% block title %}Replays — {{ config.title }}{% endblock %}
+{% block statusbar_path %}replays{% endblock %}
+
+{% block content %}
+{% <pane label="3:replays" span="span-12"> %}
+<div>
+  <h1 class="pane-hero">Replays</h1>
+  <p>Curated matches, logged from real headless runs and replayed in your browser by the same engine. Both hands are face up: scrub with <span class="mono" style="color: var(--cg-blue)">n</span>/<span class="mono" style="color: var(--cg-blue)">p</span>, jump with <span class="mono" style="color: var(--cg-blue)">Home</span>/<span class="mono" style="color: var(--cg-blue)">End</span>.</p>
+</div>
+{% </pane> %}
+
+{% for replay in section.pages %}
+{% <pane_link label={"3:" ~ replay.slug} href={replay.permalink} span="span-4"> %}
+<span class="pane-title">{{ replay.title }}</span>
+<span class="pane-sub">{{ replay.description | default(value="") }}</span>
+<span class="pane-cta">{{ replay.extra.agent0 }} vs {{ replay.extra.agent1 }} · seed {{ replay.extra.seed }} &rarr;</span>
+{% </pane_link> %}
+{% endfor %}
+
+{% if section.pages | length == 0 %}
+{% <pane label="(empty)" span="span-12"> %}
+<p class="pane-sub">No replays committed yet.</p>
+{% </pane> %}
+{% endif %}
+{% endblock content %}

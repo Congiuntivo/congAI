@@ -22,3 +22,12 @@ serde = { workspace = true }
 serde_json = { workspace = true }
 serde-wasm-bindgen = { workspace = true }
 wasm-bindgen = { workspace = true }
+
+# Native-only: the replay-catalogue generator (examples/gen_replays.rs)
+# drives real agent matches through `conga-server`'s JSON-lines log
+# pipeline (D81). Dev-deps never build for the wasm32 target, so the
+# bundle is untouched.
+[dev-dependencies]
+conga-ai = { path = "../conga-ai", features = ["match-harness", "transport"] }
+conga-server = { path = "../conga-server" }
+tokio = { workspace = true }
