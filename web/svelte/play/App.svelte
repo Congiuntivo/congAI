@@ -19,6 +19,7 @@
     describeAction,
     initialCursor,
     layMeldVariants,
+    matchIsOver,
     moveCursorLeft,
     moveCursorRight,
     parseMatch,
@@ -29,6 +30,7 @@
     swapCursorLeft,
     swapCursorRight,
     variantLabel,
+    ELIMINATION_SCORE,
     type BarButton,
     type CursorPos,
     type Mode,
@@ -50,7 +52,6 @@
 
   const STORAGE_KEY = "conga-match-v1";
   const AI_DELAY_MS = 300;
-  const ELIMINATION_SCORE = 100;
   /// Newest-first; the bot's reply to your move stays readable even
   /// though it lands milliseconds later (D89).
   const MAX_LOG = 6;
@@ -265,6 +266,11 @@
     cycleIndex = 0;
   }
 
+  function openOpponentPicker(): void {
+    showOpponentPicker = true;
+    opponentPickerIndex = Math.max(0, AGENTS.indexOf(opponent));
+  }
+
   // --- normal-mode actions (shared by keyboard, bar and mouse) ---------
 
   function attemptActivate(): void {
@@ -374,8 +380,7 @@
         e.preventDefault();
         return;
       case "o":
-        showOpponentPicker = true;
-        opponentPickerIndex = Math.max(0, AGENTS.indexOf(opponent));
+        openOpponentPicker();
         e.preventDefault();
         return;
       case "n":
@@ -520,6 +525,17 @@
     dealer = snapshot.dealer;
     matchScores = snapshot.matchScores;
     opponentPickerIndex = AGENTS.indexOf(opponent);
+    // A saved match whose opponent already busted is over. Rendering
+    // another hand of it was the restore bug: nothing deals until a
+    // new match starts.
+    matchOver = matchIsOver(matchScores);
+    if (matchOver) {
+      hint =
+        matchScores[1] > ELIMINATION_SCORE
+          ? `match won: ${matchScores[0]} vs ${matchScores[1]}`
+          : `match lost: ${matchScores[0]} vs ${matchScores[1]}`;
+      return true;
+    }
     openHand();
     return true;
   }
@@ -532,11 +548,30 @@
     </div>
   {:else if !engine}
     <div class="play-loading">loading engine…</div>
+  {:else if matchOver}
+    <section class="match-over mono">
+      <span class="match-over-label mono">match over</span>
+      <p class="match-over-line">
+        <strong class:win={matchScores[1] > ELIMINATION_SCORE}>{hint}</strong>
+      </p>
+      <p class="match-over-sub">final score: you {matchScores[0]} — {opponent} {matchScores[1]}</p>
+      <div class="play-actions">
+        <button type="button" class="kb go" onclick={() => startNewMatch()}>
+          <span class="k">[n]</span>new match
+        </button>
+        <button type="button" class="kb" onclick={() => openOpponentPicker()}>
+          <span class="k">[o]</span>opponent
+        </button>
+      </div>
+    </section>
   {:else if obs}
     {@const bar = actionBar({ cursor, handOrder, legal, mode, matchOver })}
     <header class="play-header">
       <span class="play-opponent">
-        vs <strong>{opponent}</strong> &middot; hand {handNumber} &middot; dealer seat {dealer}
+        <button type="button" class="opp-button mono" onclick={() => openOpponentPicker()} title="pick the opponent (key o)">
+          vs <strong>{opponent}</strong> · change
+        </button>
+        <span>hand {handNumber} · dealer seat {dealer}</span>
       </span>
       <span class="play-scores">
         you <strong>{matchScores[0]}</strong> · opp <strong>{matchScores[1]}</strong>
@@ -691,6 +726,54 @@
   }
   .play-header strong {
     color: var(--cg-text);
+  }
+  .opp-button {
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+  }
+  .opp-button strong {
+    color: var(--cg-text);
+  }
+  .opp-button:hover,
+  .opp-button:hover strong {
+    color: var(--cg-blue);
+  }
+
+  /* Restored finished match: no live hand, just the result and the
+     way to start over (the slice-4e restore fix). */
+  .match-over {
+    position: relative;
+    border: 1px solid var(--cg-ov);
+    border-radius: 4px;
+    padding: 32px 24px 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    background: var(--cg-base);
+  }
+  .match-over-label {
+    position: absolute;
+    top: -11px;
+    left: 14px;
+    padding: 0 8px;
+    background: var(--cg-base);
+    font-size: 13px;
+    color: var(--cg-ov);
+  }
+  .match-over-line strong {
+    font-size: 18px;
+    color: var(--cg-text);
+  }
+  .match-over-line strong.win {
+    color: var(--cg-green, var(--cg-blue));
+  }
+  .match-over-sub {
+    margin: 0;
+    color: var(--cg-sub);
   }
   .play-score-sub {
     margin-left: 10px;

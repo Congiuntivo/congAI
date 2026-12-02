@@ -267,6 +267,14 @@ button:focus-visible {
     color: var(--cg-blue);
     background: var(--cg-mantle);
   }
+
+  // Reserve the wider word: "Frappé" is longer than "Latte", and
+  // without a fixed box the toggle shifts the footer on every click.
+  #theme-label {
+    display: inline-block;
+    min-width: 6ch;
+    text-align: left;
+  }
 }
 
 @media (max-width: 640px) {

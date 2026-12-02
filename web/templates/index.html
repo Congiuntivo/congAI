@@ -7,10 +7,12 @@
   <p>A Rust engine and AI for Conga, the Uruguayan card game. <span class="pane-sub">Explainable play, with tactics a person can actually use. This is the lab notebook.</span></p>
 </div>
 <p class="mono pane-sub" style="padding-top: 16px; border-top: 1px dashed var(--cg-ov);">
+  <span style="color: var(--cg-blue)">0</span> Home &nbsp;
   <span style="color: var(--cg-blue)">1</span> Play &nbsp;
   <span style="color: var(--cg-blue)">2</span> Tactics &nbsp;
   <span style="color: var(--cg-blue)">3</span> Research &nbsp;
-  <span style="color: var(--cg-blue)">4</span> GitHub
+  <span style="color: var(--cg-blue)">4</span> Replays &nbsp;
+  <span style="color: var(--cg-blue)">5</span> GitHub
 </p>
 {% </pane> %}
 
@@ -24,22 +26,28 @@
 </div>
 {% </pane> %}
 
-{% <pane_link label="1:play" href={get_url(path="/play/", trailing_slash=true)} span="span-4"> %}
+{% <pane_link label="1:play" href={get_url(path="/play/", trailing_slash=true)} span="span-3"> %}
 <span class="pane-title">Play</span>
-<span class="pane-sub" style="flex: 1">Full-screen ASCII game against the current best agent.</span>
+<span class="pane-sub" style="flex: 1">Full-screen game against the agent of your choice.</span>
 <span class="pane-cta">/play &rarr;</span>
 {% </pane_link> %}
 
-{% <pane_link label="2:tactics" href={get_url(path="/tactics/", trailing_slash=true)} span="span-4"> %}
+{% <pane_link label="2:tactics" href={get_url(path="/tactics/", trailing_slash=true)} span="span-3"> %}
 <span class="pane-title">Tactics</span>
 <span class="pane-sub" style="flex: 1">Human-usable patterns the AI validated against baselines.</span>
 <span class="pane-cta">/tactics &rarr;</span>
 {% </pane_link> %}
 
-{% <pane_link label="3:research" href={get_url(path="/research/", trailing_slash=true)} span="span-4"> %}
+{% <pane_link label="3:research" href={get_url(path="/research/", trailing_slash=true)} span="span-3"> %}
 <span class="pane-title">Research</span>
 <span class="pane-sub" style="flex: 1">Milestones, decisions, honest null results.</span>
 <span class="pane-cta">/research &rarr;</span>
+{% </pane_link> %}
+
+{% <pane_link label="4:replays" href={get_url(path="/replays/", trailing_slash=true)} span="span-3"> %}
+<span class="pane-title">Replays</span>
+<span class="pane-sub" style="flex: 1">Curated matches replayed in your browser by the engine.</span>
+<span class="pane-cta">/replays &rarr;</span>
 {% </pane_link> %}
 <link rel="stylesheet" href="{{ get_url(path='js/islands/style.css') }}">
 <script type="module" src="{{ get_url(path='js/islands/home.js') }}"></script>

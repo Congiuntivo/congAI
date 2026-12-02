@@ -305,6 +305,18 @@ export function actionBar(input: BarInput): BarButton[] {
   ];
 }
 
+// --- match state -------------------------------------------------------
+
+/// A seat over this cumulative score is eliminated; the match ends.
+export const ELIMINATION_SCORE = 100;
+
+/// Whether a persisted score line describes a finished match. Used
+/// on restore: a saved match whose opponent already busted must not
+/// deal another hand.
+export function matchIsOver(scores: [number, number]): boolean {
+  return scores.some((s) => s > ELIMINATION_SCORE);
+}
+
 // --- match persistence ----------------------------------------------
 
 export interface MatchSnapshot {

@@ -13,6 +13,7 @@ import {
   describeAction,
   initialCursor,
   layMeldVariants,
+  matchIsOver,
   moveCursorLeft,
   moveCursorRight,
   parseMatch,
@@ -266,6 +267,15 @@ describe("actionBar", () => {
 
   it("new match follows the match-over state", () => {
     expect(byKey(actionBar({ ...input, matchOver: true })).n.enabled).toBe(true);
+  });
+});
+
+describe("match state", () => {
+  it("marks a score line over once any seat passed the limit", () => {
+    expect(matchIsOver([42, 38])).toBe(false);
+    expect(matchIsOver([94, 107])).toBe(true);
+    expect(matchIsOver([52, 106])).toBe(true);
+    expect(matchIsOver([101, 102])).toBe(true);
   });
 });
 
