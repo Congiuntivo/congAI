@@ -1,6 +1,7 @@
 //! `IsmctsPlayer`: single-observer ISMCTS (D66). One tree keyed by action
 //! trajectory from the acting player's root, PUCT selection with a
-//! uniform action prior, one belief-sampled determinization per iteration,
+//! root-only action prior (uniform unless a plug prior is supplied),
+//! one belief-sampled determinization per iteration,
 //! and a rollout at the leaf.
 //!
 //! Each iteration:
@@ -9,7 +10,8 @@
 //! 2. Descend the tree. At every visited node, the children considered are
 //!    the intersection of `legal_actions(state)` under *this* determinization
 //!    and the node's existing edges. The selection score is PUCT with
-//!    `P(a) = 1 / |legal|` so priors normalise across legal-set sizes,
+//!    `P(a) = 1 / |legal|` at inner nodes and the root prior's `P(a)` at
+//!    the root, so priors normalise across legal-set sizes,
 //!    `score = Q + c_puct * P(a) * sqrt(N(node)) / (1 + n(edge))`, read from
 //!    the acting player's perspective (own maximises, opponent minimises in
 //!    2-player play). The value stored on an edge is always from the
@@ -17,7 +19,8 @@
 //! 3. Expansion. If any legal action under this determinization is missing
 //!    from the node, pick the first one in `legal` order, apply it, insert
 //!    a new child node and a fresh edge, then break out of the descent and
-//!    rollout from here.
+//!    rollout from here. Expansion order is `legal` order regardless of
+//!    the prior; only selection reads the prior.
 //! 4. Rollout. From the leaf state, play with the configured
 //!    [`RolloutPolicy`] to a terminal and score through
 //!    `committed_table` (2-player) or the raw-points fallback (3-4 player).
@@ -29,11 +32,12 @@
 //! AlphaGo-style decision rule), ties broken by `legal` order for
 //! determinism.
 //!
-//! Phase A stays concrete: no trait, same `RolloutPolicy` enum as PIMC,
-//! no action prior other than uniform. The plug surface (`Search`,
-//! `LeafEvaluator`, `ActionPrior` traits plus `ComposedPlayer`) extracts
-//! at slice A.2 after this implementation lands, following D66's
-//! "concrete first, abstract at A.2" directive.
+//! The root-only prior (A.5, D77) is one `ActionPrior::prior` call per
+//! decision: the prior biases the root's PUCT exploration, inner nodes
+//! stay uniform because a per-node prior needs an observation for every
+//! determinized state on the path, one forward pass per expansion, and a
+//! different information model than the search's own. PIMC keeps no
+//! prior at all (flat sampling, nothing to order).
 //!
 //! The trajectory-as-key approach means two different action sequences
 //! from the same root that happen to reach the same information set live
@@ -575,9 +579,11 @@ impl IsmctsSearch {
         rng: &mut ChaCha8Rng,
         leaf: &mut dyn LeafEvaluator,
         belief: &BeliefTracker,
+        root_priors: &[f32],
     ) {
         let mut state = root_state;
-        let mut path_nodes: Vec<usize> = vec![tree.root_idx()];
+        let root_idx = tree.root_idx();
+        let mut path_nodes: Vec<usize> = vec![root_idx];
         let mut path_actions: Vec<(usize, Action)> = Vec::new();
 
         let mut legal = ActionList::new();
@@ -621,7 +627,16 @@ impl IsmctsSearch {
                     break leaf.evaluate(rules, state.clone(), own_seat, &mut chance, belief);
                 }
                 None => {
-                    let action = select_puct(tree, current, &legal, own_seat, self.c_puct);
+                    // Root selection reads the prior; inner nodes stay
+                    // uniform (A.5, D77). The length guard covers a
+                    // sampled root whose legal set somehow differs
+                    // from the true one: conformance test 5 pins
+                    // `sample_state` to the observation, so this is a
+                    // safety net, and the fallback is plain uniform
+                    // rather than a wrong-index panic.
+                    let priors = (current == root_idx && legal.len() == root_priors.len())
+                        .then_some(root_priors);
+                    let action = select_puct(tree, current, &legal, own_seat, self.c_puct, priors);
                     let child_idx = tree.nodes[current]
                         .children
                         .get(&action)
@@ -657,7 +672,7 @@ impl Search for IsmctsSearch {
         belief: &BeliefTracker,
         legal: &[Action],
         leaf: &mut dyn LeafEvaluator,
-        _prior: &dyn ActionPrior,
+        prior: &dyn ActionPrior,
         rng: &mut ChaCha8Rng,
     ) -> Action {
         if legal.len() == 1 {
@@ -667,10 +682,25 @@ impl Search for IsmctsSearch {
             return GreedyPlayer.act(obs, legal);
         }
 
+        // One prior call per decision, after the fast paths: the
+        // root-only wiring (A.5, D77) keeps the policy-net cost at one
+        // forward pass per decision regardless of iteration count.
+        let root_priors = prior.prior(obs, belief, legal);
+        debug_assert_eq!(root_priors.len(), legal.len());
+
         let mut tree = Tree::with_root(obs.own_seat);
         for _ in 0..self.iterations {
             let sample = belief.sample_state(rng, obs, rules);
-            self.iterate(rules, &mut tree, sample, obs.own_seat, rng, leaf, belief);
+            self.iterate(
+                rules,
+                &mut tree,
+                sample,
+                obs.own_seat,
+                rng,
+                leaf,
+                belief,
+                &root_priors,
+            );
         }
 
         let root = &tree.nodes[tree.root_idx()];
@@ -704,15 +734,24 @@ fn score_terminal(state: &State, result: &HandResult, own_seat: Seat) -> f64 {
     }
 }
 
-/// Free-function PUCT. Mirrors `IsmctsPlayer::select_puct` byte-for-byte
-/// so `IsmctsSearch` and `IsmctsPlayer` pick identical actions at a node
-/// with identical tree state.
-fn select_puct(tree: &Tree, node: usize, legal: &[Action], own_seat: Seat, c_puct: f32) -> Action {
+/// Free-function PUCT. With `root_priors: None` it mirrors
+/// `IsmctsPlayer::select_puct` byte-for-byte so `IsmctsSearch` and
+/// `IsmctsPlayer` pick identical actions at a node with identical tree
+/// state; with `Some(priors)` (root only, A.5/D77) the exploration term
+/// reads `priors[i]` in `legal` order instead of `1 / |legal|`.
+fn select_puct(
+    tree: &Tree,
+    node: usize,
+    legal: &[Action],
+    own_seat: Seat,
+    c_puct: f32,
+    root_priors: Option<&[f32]>,
+) -> Action {
     let acting = tree.nodes[node].acting_seat;
     let own_turn = acting == own_seat;
     let parent_visits = tree.nodes[node].visits.max(1) as f32;
     let sqrt_n = parent_visits.sqrt();
-    let prior = 1.0_f32 / legal.len() as f32;
+    let uniform = 1.0_f32 / legal.len() as f32;
 
     let mut best_idx = 0usize;
     let mut best_score = f32::NEG_INFINITY;
@@ -728,6 +767,7 @@ fn select_puct(tree: &Tree, node: usize, legal: &[Action], own_seat: Seat, c_puc
             (edge.total_value / edge.visits as f64) as f32
         };
         let q_for_actor = if own_turn { q_own } else { -q_own };
+        let prior = root_priors.map_or(uniform, |p| p[i]);
         let exploration = c_puct * prior * sqrt_n / (1.0 + n_a);
         let score = q_for_actor + exploration;
         if score > best_score {
