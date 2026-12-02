@@ -7,12 +7,12 @@
 //! asserts the champion beats `clean-split-close` with the Wilson 95%
 //! lower bound above 0.5 over 2000 paired deals (4000 matches).
 //!
-//! Cost (D76): A.1 measured 100 paired deals of ISMCTS-500 vs
-//! PIMC-50 at ≈ 20 CPU-hours release. With one searching side the
-//! exit cell costs ≈ 3.5-4 CPU-min per match, so 4000 matches is
-//! ≈ 230-270 CPU-hours — ≈ 10 days serial, ≈ 20-24 h wall on 12 cores
-//! through `run_batch_parallel`. Never run it through the serial
-//! `run_batch`.
+//! Cost (D76): measured on this machine (release, seed 164), one
+//! paired deal of the champion vs `clean-split-close` takes 780.8 s
+//! (two matches, serial within the pair), so a match is ≈ 6.5 CPU-min
+//! and 4000 matches is ≈ 430 CPU-hours — ≈ 18 days serial, ≈ 36 h
+//! wall on 12 cores through `run_batch_parallel`. Never run it
+//! through the serial `run_batch`.
 
 use std::path::Path;
 
@@ -65,7 +65,7 @@ fn phase_a_configs_all_load_and_build() {
 }
 
 #[test]
-#[ignore = "slow: the Phase A exit gate at full budget, ≈230-270 CPU-hours (≈20-24 h wall on 12 cores, release, via run_batch_parallel). Run with --release --ignored --nocapture"]
+#[ignore = "slow: the Phase A exit gate at full budget, measured ≈430 CPU-hours (≈36 h wall on 12 cores, release, via run_batch_parallel). Run with --release --ignored --nocapture"]
 fn ismcts_cs_policy_beats_clean_split_close() {
     let rules = StandardConga::default();
     let pairs = 2000;
