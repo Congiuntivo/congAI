@@ -63,7 +63,7 @@ pub fn run<W: Write>(opts: GridOptions, mut out: W) -> Result<Vec<BenchReport>, 
     }
 
     let mut reports = Vec::with_capacity(configs.len());
-    for path in configs {
+    for (i, path) in configs.iter().enumerate() {
         let agent_spec = path
             .to_str()
             .expect("config path is valid utf-8")
@@ -78,8 +78,23 @@ pub fn run<W: Write>(opts: GridOptions, mut out: W) -> Result<Vec<BenchReport>, 
         };
         // Swallow the per-row line that bench-agent writes to its
         // writer; the grid prints a single table to `out` at the end.
+        // Row progress goes to stderr instead, so a long grid leaves
+        // partial results visible (and a killed run still shows every
+        // cell that finished) without polluting the stdout table for
+        // piping into a file.
         let mut null: Sink = sink();
         let report = crate::bench_agent::run(bench, &mut null)?;
+        eprintln!(
+            "[{}/{}] {} vs {}: {}/{} = {:.1}%, duration {:.1}s",
+            i + 1,
+            configs.len(),
+            report.label_a,
+            report.label_b,
+            report.a_wins,
+            report.games,
+            report.a_win_rate * 100.0,
+            report.duration_ms as f64 / 1000.0,
+        );
         reports.push(report);
     }
 
