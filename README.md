@@ -1,3 +1,8 @@
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/brand/readme-banner-frappe.svg">
+  <img alt="conga/ — A Rust engine and AI for Conga, the Uruguayan card game." src="docs/brand/readme-banner-latte.svg">
+</picture>
+
 # Conga AI
 
 A Rust engine and AI for Conga, the Uruguayan card game. The goal is an agent strong enough to explain its own decisions and surface tactics a human player can use at the table.

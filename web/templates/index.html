@@ -3,7 +3,11 @@
 {% block content %}
 {% <pane label="0:readme" span="span-5"> %}
 <div>
-  <h1 class="pane-hero">Conga AI</h1>
+  <div class="hero-title">
+    <img class="hero-mark hero-mark-frappe" src="{{ get_url(path='brand/conga-mark-frappe.svg') }}" alt="conga/ — the clean-split mark: a card cut corner to corner by the slash" width="40" height="40">
+    <img class="hero-mark hero-mark-latte" src="{{ get_url(path='brand/conga-mark-latte.svg') }}" alt="" width="40" height="40">
+    <h1 class="pane-hero">Conga AI</h1>
+  </div>
   <p>A Rust engine and AI for Conga, the Uruguayan card game. <span class="pane-sub">Explainable play, with tactics a person can actually use. This is the lab notebook.</span></p>
 </div>
 <p class="mono pane-sub" style="padding-top: 16px; border-top: 1px dashed var(--cg-ov);">

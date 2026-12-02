@@ -211,12 +211,42 @@ button:focus-visible {
 .statusbar-brand {
   display: inline-flex;
   align-items: center;
+  gap: 8px;
   height: 44px;
   padding: 0 16px;
   background: var(--cg-blue);
   color: var(--cg-base);
   font-weight: 700;
   text-decoration: none;
+
+  // Inline mono mark (from the brand kit): follows currentColor, so
+  // it is correct on both themes with no swapping.
+  .brand-mark {
+    width: 16px;
+    height: 16px;
+    flex: none;
+  }
+}
+
+// Home hero title: the brand mark beside the heading, one line, the
+// two theme variants swapped by the site's theme class.
+.hero-title {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.hero-mark {
+  display: none;
+  flex: none;
+}
+.hero-mark-frappe {
+  display: block;
+}
+.t-latte .hero-mark-frappe {
+  display: none;
+}
+.t-latte .hero-mark-latte {
+  display: block;
 }
 
 .statusbar-link {
