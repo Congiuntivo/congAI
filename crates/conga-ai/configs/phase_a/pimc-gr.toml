@@ -1,0 +1,12 @@
+# Phase A ablation cell: PIMC + Greedy leaf + uniform prior.
+
+[search]
+kind = "pimc"
+samples = 50
+
+[leaf]
+kind = "rollout"
+policy = "greedy"
+
+[prior]
+kind = "uniform"

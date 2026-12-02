@@ -16,7 +16,7 @@ use std::time::Instant;
 use conga_ai::{
     BaselineAgent, ComposedConfig, ConfigError, DEFAULT_MAX_HANDS, DEFAULT_SEARCH_SAMPLES,
     RotationBatch, RotationReport, build_player as build_configured_player, report_from_pairs,
-    report_from_rotations, run_batch, run_rotation_batch, wilson_ci,
+    report_from_rotations, run_batch_parallel, run_rotation_batch, wilson_ci,
 };
 use conga_core::Seat;
 use conga_rules::StandardConga;
@@ -190,7 +190,11 @@ fn run_paired(opts: &BenchOptions, agent: &AgentSpec, opponent: &AgentSpec) -> B
     let builder_a = move || agent.build(seed_a, samples);
     let builder_b = move || opponent.build(seed_b, samples);
     let started = Instant::now();
-    let results = run_batch(&rules, builder_a, builder_b, pairs, opts.seed, Seat::new(1));
+    // D76: parallel across pairs, bit-identical to the serial
+    // `run_batch` at the same seed (same per-pair streams, same
+    // order). One ISMCTS-500 match costs minutes of CPU, so the serial
+    // loop does not fit any full-budget bench.
+    let results = run_batch_parallel(&rules, builder_a, builder_b, pairs, opts.seed, Seat::new(1));
     let elapsed = started.elapsed();
     let report = report_from_pairs(&results, elapsed);
     let (lo, hi) = wilson_ci(report.a_wins, report.games, Z);

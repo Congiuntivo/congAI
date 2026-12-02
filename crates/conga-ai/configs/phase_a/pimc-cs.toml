@@ -1,0 +1,14 @@
+# Phase A ablation cell: PIMC + CleanSplit leaf + uniform prior.
+# Mirror of ../pimc-cs.toml so `bench-grid --dir configs/phase_a`
+# covers all eight plug combinations in one call.
+
+[search]
+kind = "pimc"
+samples = 50
+
+[leaf]
+kind = "rollout"
+policy = "clean-split"
+
+[prior]
+kind = "uniform"

@@ -1,7 +1,7 @@
 //! Headless match runner: plays `RandomPlayer` vs `RandomPlayer` and
 //! `GreedyPlayer` vs `RandomPlayer` through the engine directly.
 
-use conga_ai::{GreedyPlayer, RandomPlayer, run_batch, run_match, run_paired};
+use conga_ai::{GreedyPlayer, RandomPlayer, run_batch, run_batch_parallel, run_match, run_paired};
 use conga_core::{MatchStatus, Seat};
 use conga_rules::StandardConga;
 
@@ -60,6 +60,33 @@ fn run_batch_is_reproducible_from_the_seed() {
         Seat::new(1),
     );
     assert_eq!(r1, r2);
+}
+
+#[test]
+fn run_batch_parallel_matches_the_serial_stream() {
+    // D76: the parallel twin must reproduce the serial loop
+    // bit-for-bit (same per-pair seeds, same result order) before any
+    // bench number flows through it. Greedy vs seeded random gives
+    // non-degenerate outcomes on both seats.
+    let rules = StandardConga::default();
+    let b_seed = 2;
+    let serial = run_batch(
+        &rules,
+        || GreedyPlayer,
+        || RandomPlayer::from_seed(b_seed),
+        5,
+        0xABC,
+        Seat::new(1),
+    );
+    let parallel = run_batch_parallel(
+        &rules,
+        || GreedyPlayer,
+        || RandomPlayer::from_seed(b_seed),
+        5,
+        0xABC,
+        Seat::new(1),
+    );
+    assert_eq!(serial, parallel);
 }
 
 #[test]

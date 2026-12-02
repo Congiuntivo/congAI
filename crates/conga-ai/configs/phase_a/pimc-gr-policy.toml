@@ -1,0 +1,14 @@
+# Phase A ablation cell: PIMC + Greedy leaf + m7 policy-net prior.
+
+[search]
+kind = "pimc"
+samples = 50
+
+[leaf]
+kind = "rollout"
+policy = "greedy"
+
+[prior]
+kind = "policy-net"
+# weights omitted => the committed m7 model at
+# crates/conga-ai/assets/value_model_v1.json

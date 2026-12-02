@@ -12,6 +12,7 @@ use conga_core::{
 use conga_server::MatchState;
 use rand_chacha::ChaCha8Rng;
 use rand_core::SeedableRng;
+use rayon::prelude::*;
 
 use std::path::Path;
 
@@ -989,4 +990,42 @@ where
         out.push(pair);
     }
     out
+}
+
+/// Parallel twin of [`run_batch`]: rayon across pairs with the same
+/// per-pair seeds (`start_seed.wrapping_add(i)`), the same fresh
+/// player pair per match and the same result order, so the output is
+/// bit-identical to the serial loop at equal seeds. The builders must
+/// be `Fn` (every thread re-calls them) and are shared by reference,
+/// which `run_paired`'s `FnMut` bound accepts because `&F: Fn` when
+/// `F: Fn`.
+///
+/// D76: Phase A's search measurements run at ~1 decision/sec per side
+/// (A.1's measurement: 100 paired deals ≈ 20 CPU-hours release), which
+/// puts a 2000-paired-deal exit regression at ~10 days serial. The
+/// D73 compute split (rayon across games) therefore applies to the
+/// bench harness; the serial `run_batch` stays untouched so every m3
+/// to m8 regression keeps its pinned streams.
+pub fn run_batch_parallel<R, FA, FB, A, B>(
+    rules: &R,
+    builder_a: FA,
+    builder_b: FB,
+    pairs: u32,
+    start_seed: u64,
+    starting_dealer: Seat,
+) -> Vec<PairedResult>
+where
+    R: RuleSet,
+    FA: Fn() -> A + Sync,
+    FB: Fn() -> B + Sync,
+    A: Player,
+    B: Player,
+{
+    (0..pairs)
+        .into_par_iter()
+        .map(|i| {
+            let seed = start_seed.wrapping_add(i as u64);
+            run_paired(rules, &builder_a, &builder_b, starting_dealer, seed)
+        })
+        .collect()
 }

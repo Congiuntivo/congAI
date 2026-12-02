@@ -1,0 +1,15 @@
+# Phase A ablation cell: SO-ISMCTS + CleanSplit leaf + uniform prior.
+# Mirror of ../ismcts-cs.toml so `bench-grid --dir configs/phase_a`
+# covers all eight plug combinations in one call.
+
+[search]
+kind = "ismcts"
+iterations = 500
+c_puct = 1.4
+
+[leaf]
+kind = "rollout"
+policy = "clean-split"
+
+[prior]
+kind = "uniform"

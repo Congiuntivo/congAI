@@ -1,0 +1,15 @@
+# Phase A ablation cell: SO-ISMCTS + Greedy leaf + m7 policy-net prior.
+
+[search]
+kind = "ismcts"
+iterations = 500
+c_puct = 1.4
+
+[leaf]
+kind = "rollout"
+policy = "greedy"
+
+[prior]
+kind = "policy-net"
+# weights omitted => the committed m7 model at
+# crates/conga-ai/assets/value_model_v1.json
