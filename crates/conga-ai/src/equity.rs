@@ -107,22 +107,32 @@ impl EquityTable {
 }
 
 /// Path to the committed artefact, resolved at compile time relative
-/// to this crate's manifest. `include_str!` would bake the file into
-/// the binary and force a recompile whenever the table changes, which
-/// is unhelpful while slice 2's `build-equity` CLI iterates; reading
-/// at runtime keeps the regen loop fast. The path is absolute so it
-/// works regardless of the caller's cwd.
+/// to this crate's manifest. Native builds read it at runtime: baking
+/// the file into the binary with `include_str!` would force a
+/// recompile whenever the table changes, which is unhelpful while
+/// slice 2's `build-equity` CLI iterates. WASM builds have no
+/// filesystem and bake the file in instead (D85). The path is
+/// absolute so it works regardless of the caller's cwd.
 pub const COMMITTED_ASSET_PATH: &str =
     concat!(env!("CARGO_MANIFEST_DIR"), "/assets/equity_2p.json");
 
-/// The committed equity artefact, parsed at first access.
+/// The committed equity artefact, parsed at first access. Native
+/// reads from disk; WASM embeds the same file at compile time
+/// (D85). Both paths parse the identical bytes, so the table is
+/// the same in either target.
 pub fn committed_table() -> &'static EquityTable {
     use std::sync::OnceLock;
     static TABLE: OnceLock<EquityTable> = OnceLock::new();
     TABLE.get_or_init(|| {
-        let s = std::fs::read_to_string(COMMITTED_ASSET_PATH)
+        #[cfg(target_arch = "wasm32")]
+        let text = include_str!(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/assets/equity_2p.json"
+        ));
+        #[cfg(not(target_arch = "wasm32"))]
+        let text = std::fs::read_to_string(COMMITTED_ASSET_PATH)
             .expect("committed equity_2p.json must exist");
-        EquityTable::from_json_str(&s).expect("committed equity_2p.json must parse")
+        EquityTable::from_json_str(&text).expect("committed equity_2p.json must parse")
     })
 }
 
