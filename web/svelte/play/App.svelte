@@ -16,6 +16,7 @@
     actionLabel,
     addToMeldVariants,
     cycleStep,
+    describeAction,
     initialCursor,
     layMeldVariants,
     moveCursorLeft,
@@ -48,8 +49,16 @@
   ];
 
   const STORAGE_KEY = "conga-match-v1";
-  const AI_DELAY_MS = 60;
+  const AI_DELAY_MS = 300;
   const ELIMINATION_SCORE = 100;
+  /// Newest-first; the bot's reply to your move stays readable even
+  /// though it lands milliseconds later (D89).
+  const MAX_LOG = 6;
+
+  interface LogEntry {
+    who: string;
+    what: string;
+  }
 
   let engine: Engine | null = $state(null);
   let handle: JsGameHandle | null = $state(null);
@@ -78,6 +87,11 @@
   let matchScores: [number, number] = $state([0, 0]);
 
   let hint = $state("← → move · ↵ acts on the pointed tile");
+  let log: LogEntry[] = $state([]);
+
+  function pushLog(who: string, what: string): void {
+    log = [{ who, what }, ...log].slice(0, MAX_LOG);
+  }
 
   onMount(async () => {
     try {
@@ -104,6 +118,7 @@
     dealer = 0;
     matchScores = [0, 0];
     matchOver = false;
+    log = [];
     persistMatch();
     openHand();
   }
@@ -154,6 +169,7 @@
     }
     try {
       const action = engine.requestAiMove(handle, opponent);
+      pushLog(opponent, describeAction(action, obs.top_discard));
       engine.submitAction(handle, action);
       hint = `${opponent}: ${actionLabel(action)}`;
     } catch (e) {
@@ -174,6 +190,7 @@
     if (!handResult) return;
     const [p0, p1] = handResult.points;
     matchScores = [matchScores[0] + p0, matchScores[1] + p1];
+    pushLog("hand", `hand ${handNumber} done · ${p0} / ${p1}`);
     const winner = matchScores.findIndex((s) => s > ELIMINATION_SCORE);
     if (winner !== -1) {
       matchOver = true;
@@ -193,6 +210,8 @@
 
   function submitPlayerAction(action: Action): void {
     if (!engine || !handle) return;
+    // The pre-action observation names the card a DrawDiscard takes.
+    const top = obs?.top_discard ?? null;
     try {
       engine.submitAction(handle, action);
     } catch (e) {
@@ -200,6 +219,7 @@
       return;
     }
     error = null;
+    pushLog("you", describeAction(action, top));
     hint = `you: ${actionLabel(action)}`;
     refreshObs();
     exitMode();
@@ -568,6 +588,24 @@
         {/if}
       </div>
     </Board>
+
+    {#if log.length}
+      <section class="play-log mono" aria-label="Action log">
+        <span class="play-log-label mono">log</span>
+        <ol>
+          {#each log as entry}
+            <li>
+              <span
+                class="log-who"
+                class:you={entry.who === "you"}
+                class:hand={entry.who === "hand"}
+              >{entry.who}</span>
+              <span class="log-what">{entry.what}</span>
+            </li>
+          {/each}
+        </ol>
+      </section>
+    {/if}
   {/if}
 
   {#if showOpponentPicker}
@@ -742,6 +780,55 @@
   }
   .play-hint.thinking {
     color: var(--cg-peach);
+  }
+
+  /* Action log: the last moves stay readable after the fact, newest
+     first, so a fast bot reply cannot erase what you just played. */
+  .play-log {
+    position: relative;
+    border: 1px solid var(--cg-ov);
+    border-radius: 4px;
+    padding: 16px 20px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    background: var(--cg-base);
+  }
+  .play-log-label {
+    position: absolute;
+    top: -11px;
+    left: 14px;
+    padding: 0 8px;
+    background: var(--cg-base);
+    font-size: 13px;
+    color: var(--cg-ov);
+  }
+  .play-log ol {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    font-size: 13px;
+  }
+  .play-log li {
+    display: grid;
+    grid-template-columns: max-content 1fr;
+    gap: 12px;
+    align-items: baseline;
+  }
+  .log-who {
+    color: var(--cg-peach);
+  }
+  .log-who.you {
+    color: var(--cg-blue);
+  }
+  .log-who.hand {
+    color: var(--cg-ov);
+  }
+  .log-what {
+    color: var(--cg-text);
   }
 
   .overlay {

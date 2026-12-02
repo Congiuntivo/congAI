@@ -10,6 +10,7 @@ import {
   actionLabel,
   addToMeldVariants,
   cycleStep,
+  describeAction,
   initialCursor,
   layMeldVariants,
   moveCursorLeft,
@@ -194,6 +195,25 @@ describe("meld cycle variants (engine truth only)", () => {
   it("labels variants for the list", () => {
     expect(variantLabel(lay)).toBe("Set: 8♣ 8♦ 8♠");
     expect(variantLabel(add)).toBe("meld [2] ← 7♥");
+  });
+});
+
+describe("describeAction (log phrasing)", () => {
+  it("names the card a DrawDiscard takes", () => {
+    expect(describeAction("DrawDiscard", "10H")).toBe("took 10♥");
+    expect(describeAction("DrawDiscard", null)).toBe("took the discard");
+  });
+  it("reads draws, passes and card actions as prose", () => {
+    expect(describeAction("DrawStock", null)).toBe("drew from stock");
+    expect(describeAction("Pass", null)).toBe("passed");
+    expect(describeAction({ Discard: "7D" }, null)).toBe("Discard 7♦");
+    expect(describeAction({ Close: "10H" }, null)).toBe("Close 10♥");
+  });
+  it("describes melds with the variant phrasing", () => {
+    const lay: Action = { LayMeld: { kind: "Set", cards: ["8C", "8D", "8S"] } };
+    const add: Action = { AddToMeld: { card: "7H", meld_index: 1 } };
+    expect(describeAction(lay, null)).toBe("Set: 8♣ 8♦ 8♠");
+    expect(describeAction(add, null)).toBe("meld [2] ← 7♥");
   });
 });
 

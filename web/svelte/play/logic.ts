@@ -190,6 +190,19 @@ export function variantLabel(variant: Action): string {
   return actionLabel(variant);
 }
 
+/// Log phrasing for an action, resolved against the observation the
+/// action was taken from: `took 10♥` answers "did the bot pick my
+/// discard", `drew from stock` and `passed` read like prose. Card
+/// actions fall back to the tag+glyph form.
+export function describeAction(action: Action, topDiscard: Card | null): string {
+  if (action === "DrawStock") return "drew from stock";
+  if (action === "DrawDiscard") {
+    return `took ${topDiscard ? cardGlyph(topDiscard) : "the discard"}`;
+  }
+  if (action === "Pass") return "passed";
+  return variantLabel(action);
+}
+
 // --- action bar ---------------------------------------------------------
 
 export type BarClick =
