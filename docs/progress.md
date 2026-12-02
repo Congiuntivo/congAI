@@ -12,7 +12,8 @@ Claude updates this file at every stop. A new session reads it first.
 - Slice 4d committed (D89): the action log pane lands (last 6 actions, newest first, `took 10♥` prose for draws) and the AI move delay rises to 300 ms, so the bot's reply to your move stays readable.
 - Slice 5 committed (D90, executing D81): the replay viewer at `/replays` with three curated logs (clean-split win seed 11, score-aware comeback seed 29, stalemate exhibit seed 4), a pattern-scanning curation tool (`crates/conga-wasm/examples/gen_replays.rs`), a native terminal guard over the committed logs, and the scrubber state machine under Vitest (45 cases total across both islands).
 - Slice 5b committed (D91), pre-deploy polish from Simone's playthrough: the restored-finished-match bug (over-ness now derived from the score line on restore, no more dealing into a won match), replays linked from home, footer nav `0 home … 4 replays 5 github`, the `vs <agent>` header opens the opponent picker, and the theme toggle no longer shifts width.
-- Next: slice 6 — deployment pipeline (GH Actions, wasm + islands + zola, size in the job summary) + milestone wrap.
+- Slice 5c committed (D92): footer digit nav re-enabled on `/play` (D88's opt-out deleted: no game key is a digit any more, and the persisted match survives navigation), `/play` buttons split by scope (five move keys in the tile bar; `[o] opponent` `[n] new match` `[?] help` in a session row outside it), the missing `span-3` grid class, and the CLAUDE.md no-hardcoded-environment rule (Simone's call after the `localhost` base_url find; the fix itself is slice 6).
+- Next: slice 6 — deployment pipeline (GH Actions, wasm + islands + zola, size in the job summary, base_url injected at deploy time) + milestone wrap.
 - Last accepted tag: `m8-accepted`
 
 ## Done

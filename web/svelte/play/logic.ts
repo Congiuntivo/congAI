@@ -213,7 +213,9 @@ export type BarClick =
   | { type: "addmeld" }
   | { type: "commit" }
   | { type: "cancel" }
-  | { type: "newmatch" };
+  | { type: "newmatch" }
+  | { type: "opponent" }
+  | { type: "help" };
 
 export interface BarButton {
   /// Keybinding shown on the button itself.
@@ -230,14 +232,14 @@ export interface BarInput {
   handOrder: Card[];
   legal: Action[];
   mode: Mode;
-  matchOver: boolean;
 }
 
 /**
- * The always-visible action bar. Every button mirrors a key and is
- * enabled exactly when that key would resolve to a legal action, so
- * the bar is both the legend and the mouse surface, and its greyed
- * states are engine truth.
+ * The in-tile action bar: only the current hand's moves, five
+ * buttons, enabled exactly when that key would resolve to a legal
+ * action, so the bar is the legend for the moves and its greyed
+ * states are engine truth. Page-level controls (opponent picker,
+ * new match, help) live in [`sessionBar`] outside the tile.
  */
 export function actionBar(input: BarInput): BarButton[] {
   if (input.mode !== "idle") {
@@ -295,11 +297,34 @@ export function actionBar(input: BarInput): BarButton[] {
       enabled: actionInLegal("Pass", input.legal),
       hot: false,
     },
+  ];
+}
+
+/// Page-level controls, outside the game tile: the opponent picker, a
+/// new match and the help overlay. Not moves in the current hand, so
+/// they do not crowd the in-tile bar. `new match` follows the `n`
+/// key: live only once the match has ended.
+export function sessionBar(matchOver: boolean): BarButton[] {
+  return [
+    {
+      key: "o",
+      label: "opponent",
+      click: { type: "opponent" },
+      enabled: true,
+      hot: false,
+    },
     {
       key: "n",
       label: "new match",
       click: { type: "newmatch" },
-      enabled: input.matchOver,
+      enabled: matchOver,
+      hot: false,
+    },
+    {
+      key: "?",
+      label: "help",
+      click: { type: "help" },
+      enabled: true,
       hot: false,
     },
   ];

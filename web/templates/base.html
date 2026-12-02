@@ -19,7 +19,7 @@
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:ital,wght@0,400;0,500;0,700;1,400&display=swap">
   <link rel="stylesheet" href="{{ get_url(path='main.css', trailing_slash=false) }}">
 </head>
-<body {% block body_attrs %}{% endblock body_attrs %}>
+<body>
 <div class="shell">
   <main class="main-grid">
     {% block content %}{% endblock %}
@@ -65,9 +65,9 @@
     });
 
     // Digit shortcuts wired to the footer nav: 0 home, 1-4 sections,
-    // 5 GitHub. Pages whose island owns the keyboard
-    // (data-island-keys) opt out: /play must never navigate away
-    // mid-hand because a game key looks like a digit.
+    // 5 GitHub. On /play no game key is a digit (the D88 cursor model
+    // removed digit card-selection), so these stay live everywhere;
+    // the persisted match survives navigation away and back.
     var map = {
       "0": "{{ get_url(path='/') }}",
       "1": "{{ get_url(path='/play/', trailing_slash=true) }}",
@@ -76,9 +76,7 @@
       "4": "{{ get_url(path='/replays/', trailing_slash=true) }}",
       "5": "https://github.com/Congiuntivo/congAI"
     };
-    var islandKeys = document.body.hasAttribute("data-island-keys");
     document.addEventListener("keydown", function (e) {
-      if (islandKeys) return;
       if (e.ctrlKey || e.metaKey || e.altKey) return;
       var tag = (e.target && e.target.tagName) || "";
       if (tag === "INPUT" || tag === "TEXTAREA") return;

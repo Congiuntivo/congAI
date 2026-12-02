@@ -22,6 +22,7 @@ import {
   resolveClose,
   sameAction,
   serializeMatch,
+  sessionBar,
   swapCursorLeft,
   swapCursorRight,
   variantLabel,
@@ -238,7 +239,9 @@ describe("actionBar", () => {
     expect(bar.m.enabled).toBe(false);
     expect(bar.a.enabled).toBe(false);
     expect(bar.p.enabled).toBe(true);
-    expect(bar.n.enabled).toBe(false);
+    // The in-tile bar carries only the current hand's moves; page
+    // controls live in sessionBar.
+    expect(Object.keys(bar).sort()).toEqual(["a", "c", "m", "p", "↵"]);
   });
 
   it("greys out act when the pointed card is not a legal discard", () => {
@@ -265,8 +268,14 @@ describe("actionBar", () => {
     expect(bar.esc.enabled).toBe(true);
   });
 
-  it("new match follows the match-over state", () => {
-    expect(byKey(actionBar({ ...input, matchOver: true })).n.enabled).toBe(true);
+  it("the session bar carries the page controls, new match gated on match end", () => {
+    const live = Object.fromEntries(sessionBar(false).map((b) => [b.key, b]));
+    expect(Object.keys(live).sort()).toEqual(["?", "n", "o"]);
+    expect(live.o.enabled).toBe(true);
+    expect(live["?"].enabled).toBe(true);
+    expect(live.n.enabled).toBe(false);
+    const over = Object.fromEntries(sessionBar(true).map((b) => [b.key, b]));
+    expect(over.n.enabled).toBe(true);
   });
 });
 

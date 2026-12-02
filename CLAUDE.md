@@ -55,6 +55,7 @@ cargo test --workspace
 - A game is stored as rule set id, every shuffle result and the action list. A replay must reproduce every state.
 - Library code uses no `unsafe` and no `unwrap` without Simone's approval. Tests may use `unwrap`.
 - Tests written by Simone are part of the specification. Never delete or weaken one. If one fails, fix the code or ask.
+- No hardcoded environment values. A URL, host, port or path that differs between local and production must be injectable at build or deploy time, and the local workflow must keep working. A config that hardcodes a dev-only value (`localhost`, absolute machine paths, dev ports) is a defect: flag it in the stop report and fix it before anything ships.
 
 ## Stop report
 

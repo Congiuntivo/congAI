@@ -27,6 +27,7 @@
     resolveActivate,
     resolveClose,
     serializeMatch,
+    sessionBar,
     swapCursorLeft,
     swapCursorRight,
     variantLabel,
@@ -326,6 +327,12 @@
       case "newmatch":
         if (matchOver) startNewMatch();
         break;
+      case "opponent":
+        openOpponentPicker();
+        break;
+      case "help":
+        showHelp = true;
+        break;
     }
   }
 
@@ -555,17 +562,16 @@
         <strong class:win={matchScores[1] > ELIMINATION_SCORE}>{hint}</strong>
       </p>
       <p class="match-over-sub">final score: you {matchScores[0]} — {opponent} {matchScores[1]}</p>
-      <div class="play-actions">
-        <button type="button" class="kb go" onclick={() => startNewMatch()}>
-          <span class="k">[n]</span>new match
-        </button>
-        <button type="button" class="kb" onclick={() => openOpponentPicker()}>
-          <span class="k">[o]</span>opponent
-        </button>
+      <div class="play-session">
+        {#each sessionBar(matchOver) as b}
+          <button type="button" class="kb" class:go={b.hot} disabled={!b.enabled} onclick={() => onBarClick(b)}>
+            <span class="k">[{b.key}]</span>{b.label}
+          </button>
+        {/each}
       </div>
     </section>
   {:else if obs}
-    {@const bar = actionBar({ cursor, handOrder, legal, mode, matchOver })}
+    {@const bar = actionBar({ cursor, handOrder, legal, mode })}
     <header class="play-header">
       <span class="play-opponent">
         <button type="button" class="opp-button mono" onclick={() => openOpponentPicker()} title="pick the opponent (key o)">
@@ -578,6 +584,14 @@
         <span class="play-score-sub">(hand: {obs.scores[0]} / {obs.scores[1]})</span>
       </span>
     </header>
+
+    <div class="play-session">
+      {#each sessionBar(matchOver) as b}
+        <button type="button" class="kb" class:go={b.hot} disabled={!b.enabled} onclick={() => onBarClick(b)}>
+          <span class="k">[{b.key}]</span>{b.label}
+        </button>
+      {/each}
+    </div>
 
     <Board {obs} {handOrder} {cursor} oncard={clickHandCard} ontile={clickTile} label="/play">
       {#if mode !== "idle"}
@@ -812,6 +826,14 @@
   .variant.on {
     border-color: var(--cg-blue);
     outline: 1px solid var(--cg-blue);
+  }
+
+  /* Session row: page-level controls (opponent, new match, help) that
+     are not moves in the current hand, kept outside the game tile. */
+  .play-session {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
   }
 
   /* Action bar: always visible, keys printed on the buttons, enabled
