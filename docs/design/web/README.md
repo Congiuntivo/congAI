@@ -1,27 +1,24 @@
-# Web hub — Proposal 2 design export
+# Conga AI — project hub — entire project
 
-Static HTML export of the design chosen for the web hub milestone (see `docs/plans/m10.md`).
+This project’s pages, files, and uploads as this browser tab had them at export.
+Anything left out is listed below.
 
-Produced by Claude Design on 2026-11-28 from a brief at `docs/prompts/09-milestone-10.md` (if present) or by the design conversation that led to m10.
+## Contents
 
-## What's here
+- `HomeLatte.dc.html`
+- `Main.dc.html`
+- `Play.dc.html`
+- `PlayLatte.dc.html`
+- `Tactic.dc.html`
+- `TacticLatte.dc.html`
+- `canvas.json` — the canvas: its pages, where each artboard sits, its notes and shapes
+- `_runtime/` — what runs the pages in a browser; not part of the design
 
-- `P2Home.dc.html` — home page, Frappé (dark)
-- `P2HomeLatte.dc.html` — home page, Latte (light)
-- `P2Tactic.dc.html` — Clean-split close tactic page, Frappé
-- `P2TacticLatte.dc.html` — Clean-split close tactic page, Latte
-- `_runtime/` — React runtime used only to preview the exported HTML locally; not part of the implementation
+## Viewing
 
-## Viewing locally
+To view a page, start a local web server in this folder (for example `python3 -m http.server`), then open an artboard’s `.dc.html` file through it. Opening the file directly may not work, because some browsers block its scripts.
 
-Serve this folder with a local web server (the `_runtime/` scripts are blocked when opening the files directly):
+## Left out of this export
 
-```
-cd docs/design/web
-python3 -m http.server 8080
-# then open http://localhost:8080/P2Home.dc.html
-```
-
-## Status
-
-Reference only. The real site (Zola + WASM, see `docs/plans/m10.md`) rebuilds these pages against the engine's real state, not the hand-coded ASCII block in the export.
+The export never includes hidden files (files whose names start with a dot) or
+files the editor keeps for its own use.

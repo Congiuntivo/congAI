@@ -15,7 +15,8 @@ use std::time::Instant;
 use conga_core::Seat;
 use conga_rules::StandardConga;
 
-use crate::eval::{EvalReport, report_from_pairs, run_batch, wilson_ci};
+use crate::eval::{EvalReport, report_from_pairs, wilson_ci};
+use crate::eval_harness::run_batch;
 use crate::player::Player;
 
 /// Paired deals per gate — 1000 matches at Wilson ~±2 pp precision,

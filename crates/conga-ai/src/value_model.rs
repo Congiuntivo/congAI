@@ -198,13 +198,21 @@ pub const COMMITTED_V1_ASSET_PATH: &str =
 /// The trained slice-5 value model, parsed and validated at first
 /// access. Panics if the committed file is missing or malformed —
 /// treated as a build invariant, same pattern as
-/// [`crate::equity::committed_table`].
+/// [`crate::equity::committed_table`]. Native reads from disk; WASM
+/// embeds the same file at compile time (D85).
 pub fn committed_v1() -> &'static ValueModel {
     use std::sync::OnceLock;
     static MODEL: OnceLock<ValueModel> = OnceLock::new();
     MODEL.get_or_init(|| {
-        ValueModel::load_file(std::path::Path::new(COMMITTED_V1_ASSET_PATH))
-            .expect("committed value_model_v1.json must load")
+        #[cfg(target_arch = "wasm32")]
+        let text = include_str!(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/assets/value_model_v1.json"
+        ));
+        #[cfg(not(target_arch = "wasm32"))]
+        let text = fs::read_to_string(COMMITTED_V1_ASSET_PATH)
+            .expect("committed value_model_v1.json must exist");
+        ValueModel::from_json_str(&text).expect("committed value_model_v1.json must load")
     })
 }
 

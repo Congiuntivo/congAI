@@ -1,0 +1,331 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>conga/ — play (Frappé)</title>
+<script src="./_runtime/react.js"></script>
+<script src="./_runtime/react-dom.js"></script>
+<script src="./_runtime/support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:ital,wght@0,400;0,500;0,700;1,400&amp;display=swap">
+<style>
+body{margin:0}
+.cg{--base:#303446;--mantle:#292c3c;--crust:#232634;--text:#c6d0f5;--sub:#a5adce;--ov:#737994;--blue:#8caaee;--peach:#ef9f76;--green:#a6d189;--red:#e78284}
+.cg.t-latte{--base:#eff1f5;--mantle:#e6e9ef;--crust:#dce0e8;--text:#4c4f69;--sub:#6c6f85;--ov:#9ca0b0;--blue:#1e66f5;--peach:#fe640b;--green:#40a02b;--red:#d20f39}
+.cg,.cg *{box-sizing:border-box}
+.cg ::selection{background:var(--blue);color:var(--base)}
+.cg a:focus-visible,.cg button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.mono{font-family:"JetBrains Mono",ui-monospace,monospace}
+.ln{color:var(--text);text-decoration:underline;text-decoration-color:var(--blue);text-decoration-thickness:2px;text-underline-offset:2px}
+.ln:hover{color:var(--blue)}
+.win{display:inline-flex;align-items:center;height:44px;padding:0 12px;color:var(--sub);text-decoration:none}
+.win:hover{color:var(--text);background:var(--mantle)}
+.win.on{color:var(--blue);background:var(--mantle)}
+.sbt{display:inline-flex;align-items:center;gap:8px;height:44px;padding:0 14px;border:0;background:transparent;color:var(--sub);font:500 13px/1 "JetBrains Mono",monospace;cursor:pointer}
+.sbt:hover{color:var(--blue);background:var(--mantle)}
+.cd,.cdm{display:inline-block;margin:0;padding:0;border:0;background:transparent;color:var(--text);font:500 18px/1.15 "JetBrains Mono",monospace;text-align:left}
+.cd{cursor:pointer;transition:transform .1s ease,color .1s ease}
+.cd:hover{color:var(--blue)}
+.cd.on{color:var(--blue);transform:translateY(-14px)}
+.cl{display:block;white-space:pre}
+.bk{display:inline-block;color:var(--ov);font:500 18px/1.15 "JetBrains Mono",monospace}
+.bk + .bk{margin-left:-36px}
+.rd{color:var(--red)}
+.kb{display:inline-flex;align-items:center;gap:8px;height:44px;padding:0 14px;border:1px solid var(--ov);border-radius:4px;background:var(--base);color:var(--text);font:500 14px/1 "JetBrains Mono",monospace;cursor:pointer}
+.kb:hover:not(:disabled){border-color:var(--blue);color:var(--blue)}
+.kb:disabled{opacity:.4;cursor:not-allowed}
+.kb .k{color:var(--blue)}
+.kb.go{border-color:var(--blue)}
+.who-you{color:var(--blue)}
+.who-opp{color:var(--peach)}
+@media (max-width:1000px){.span{grid-column:1 / -1 !important}}
+@media (max-width:640px){.sb{flex-wrap:wrap}.sb-r{width:100%;justify-content:flex-end}.cd,.cdm,.bk{font-size:15px}}
+</style>
+</helmet>
+<div class="cg {{themeClass}}" style="min-height: 100vh; display: flex; flex-direction: column; background: var(--base); color: var(--text); font-family: Inter, system-ui, sans-serif; font-size: 16px; line-height: 1.6">
+<main style="flex: 1 0 auto; width: 100%; padding: 28px 20px; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 28px 20px; align-content: stretch">
+<section class="span" aria-label="Game board" style="grid-column: span 9; position: relative; border: 1px solid var(--blue); border-radius: 4px; padding: 30px 28px 0; display: flex; flex-direction: column; min-height: 740px; min-width: 0">
+<h1 class="mono" style="position: absolute; top: -11px; left: 14px; margin: 0; padding: 0 8px; background: var(--base); font-size: 13px; font-weight: 500; line-height: 20px; color: var(--blue)">1:play — vs score-aware</h1>
+<div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 24px; flex-wrap: wrap">
+<div>
+<div class="mono" style="font-size: 14px; color: var(--sub); margin-bottom: 8px">opp: {{oppCount}} cards</div>
+<div aria-hidden="true" style="display: flex"><sc-for list="{{backs}}" as="b" hint-placeholder-count="8"><span class="bk"><span class="cl">┌───┐</span><span class="cl">│░░░│</span><span class="cl">│░░░│</span><span class="cl">└───┘</span></span></sc-for></div>
+</div>
+<div class="mono" style="font-size: 15px">you 42 <span style="color: var(--ov)">·</span> opp 38</div>
+</div>
+<div style="flex: 1; display: flex; align-items: center; justify-content: center; gap: 56px; padding: 36px 0 20px">
+<div style="display: flex; flex-direction: column; align-items: center; gap: 6px">
+<span class="bk" aria-hidden="true"><span class="cl">┌───┐</span><span class="cl">│░░░│</span><span class="cl">│░░░│</span><span class="cl">└───┘</span></span>
+<span class="mono" style="font-size: 13px; color: var(--sub)">stock</span>
+</div>
+<div style="display: flex; flex-direction: column; align-items: center; gap: 6px">
+<span class="cdm" aria-label="{{pile.label}}"><span class="cl">┌───┐</span><span class="cl">{{pile.rl}}</span><span class="cl"><span>{{pile.sl}}</span><span class="{{pile.sc}}">{{pile.s}}</span><span>{{pile.sr}}</span></span><span class="cl">└───┘</span></span>
+<span class="mono" style="font-size: 13px; color: var(--sub)">pile</span>
+</div>
+</div>
+<p class="mono" role="status" style="margin: 0; text-align: center; font-size: 14px; color: var(--sub)">{{msg}}</p>
+<div style="display: flex; gap: 48px; flex-wrap: wrap; align-items: flex-end; padding: 36px 0 28px">
+<div style="display: flex; flex-direction: column; gap: 6px">
+<div style="display: flex"><sc-for list="{{set}}" as="c" hint-placeholder-count="3"><span class="cdm" aria-label="{{c.label}}"><span class="cl">┌───┐</span><span class="cl">{{c.rl}}</span><span class="cl"><span>{{c.sl}}</span><span class="{{c.sc}}">{{c.s}}</span><span>{{c.sr}}</span></span><span class="cl">└───┘</span></span></sc-for></div>
+<span class="mono" style="font-size: 13px; color: var(--sub); padding-left: 8px">set</span>
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<div style="display: flex"><sc-for list="{{run}}" as="c" hint-placeholder-count="3"><span class="cdm" aria-label="{{c.label}}"><span class="cl">┌───┐</span><span class="cl">{{c.rl}}</span><span class="cl"><span>{{c.sl}}</span><span class="{{c.sc}}">{{c.s}}</span><span>{{c.sr}}</span></span><span class="cl">└───┘</span></span></sc-for></div>
+<span class="mono" style="font-size: 13px; color: var(--sub); padding-left: 8px">run</span>
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<div style="display: flex; gap: 14px; min-height: 84px; align-items: flex-end"><sc-for list="{{loose}}" as="c" hint-placeholder-count="3"><button type="button" class="{{c.cls}}" aria-pressed="{{c.pressed}}" aria-label="{{c.label}}" onClick="{{c.pick}}"><span class="cl">┌───┐</span><span class="cl">{{c.rl}}</span><span class="cl"><span>{{c.sl}}</span><span class="{{c.sc}}">{{c.s}}</span><span>{{c.sr}}</span></span><span class="cl">└───┘</span></button></sc-for></div>
+<span class="mono" style="font-size: 13px; color: var(--sub); padding-left: 8px">loose</span>
+</div>
+</div>
+<div style="margin: 0 -28px; padding: 12px 20px; border-top: 1px solid var(--ov); background: var(--mantle); display: flex; gap: 10px; flex-wrap: wrap; align-items: center">
+<button type="button" class="kb" disabled="{{dDis}}" onClick="{{draw}}"><span class="k">[d]</span>draw</button>
+<button type="button" class="kb" disabled="{{tDis}}" onClick="{{take}}"><span class="k">[t]</span>take</button>
+<button type="button" class="kb" disabled="{{mDis}}" onClick="{{meld}}"><span class="k">[m]</span>meld</button>
+<button type="button" class="kb" disabled="{{xDis}}" onClick="{{discard}}"><span class="k">[x]</span>discard</button>
+<button type="button" class="{{closeCls}}" disabled="{{cDis}}" onClick="{{close}}"><span class="k">[c]</span>close</button>
+<span style="flex: 1"></span>
+<button type="button" class="kb" onClick="{{reset}}"><span class="k">[r]</span>new game</button>
+</div>
+</section>
+<div class="span" style="grid-column: span 3; display: flex; flex-direction: column; gap: 28px; min-width: 0">
+<section style="position: relative; border: 1px solid var(--ov); border-radius: 4px; padding: 30px 20px 20px; display: flex; flex-direction: column; gap: 14px">
+<h2 class="mono" style="position: absolute; top: -11px; left: 14px; margin: 0; padding: 0 8px; background: var(--base); font-size: 13px; font-weight: 500; line-height: 20px; color: var(--text)">explain</h2>
+<div>
+<div class="mono who-opp" style="font-size: 12px; margin-bottom: 4px">opp · last move</div>
+<p style="margin: 0; font-size: 15px; line-height: 1.55">{{oppWhy}}</p>
+</div>
+<div>
+<div class="mono who-you" style="font-size: 12px; margin-bottom: 4px">you · suggested</div>
+<p style="margin: 0; font-size: 15px; line-height: 1.55">{{hint}}</p>
+</div>
+<div style="padding-top: 12px; border-top: 1px dashed var(--ov)">
+<div class="mono" style="font-size: 13px; color: var(--sub)">clean-split <span style="color: var(--text)">{{closeNote}}</span></div>
+<a href="Tactic.dc.html" class="ln" style="display: inline-block; font-size: 15px; line-height: 40px">Clean-split close →</a>
+</div>
+</section>
+<section style="flex: 1; position: relative; border: 1px solid var(--ov); border-radius: 4px; padding: 30px 20px 20px; min-height: 260px">
+<h2 class="mono" style="position: absolute; top: -11px; left: 14px; margin: 0; padding: 0 8px; background: var(--base); font-size: 13px; font-weight: 500; line-height: 20px; color: var(--text)">log</h2>
+<ol class="mono" style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 4px; font-size: 13px; line-height: 1.5">
+<sc-for list="{{log}}" as="l" hint-placeholder-count="4"><li style="display: grid; grid-template-columns: 34px 34px minmax(0, 1fr); gap: 8px"><span style="color: var(--sub)">{{l.t}}</span><span class="{{l.wc}}">{{l.who}}</span><span>{{l.what}}</span></li></sc-for>
+</ol>
+</section>
+</div>
+</main>
+<footer class="sb mono" style="position: sticky; bottom: 0; display: flex; align-items: stretch; justify-content: space-between; background: var(--crust); font-size: 13px; border-top: 1px solid var(--ov)">
+<nav aria-label="Sections" style="display: flex; align-items: stretch; flex-wrap: wrap">
+<a href="Main.dc.html" style="display: inline-flex; align-items: center; height: 44px; padding: 0 16px; background: var(--blue); color: var(--base); font-weight: 700; text-decoration: none">conga/</a>
+<a class="win on" href="Play.dc.html" aria-current="page"><span style="color: var(--ov); margin-right: 4px">1</span>Play*</a>
+<a class="win" href="Tactic.dc.html"><span style="color: var(--ov); margin-right: 4px">2</span>Tactics</a>
+<a class="win" href="#"><span style="color: var(--ov); margin-right: 4px">3</span>Research</a>
+<a class="win" href="#"><span style="color: var(--ov); margin-right: 4px">4</span>GitHub</a>
+</nav>
+<div class="sb-r" style="display: flex; align-items: stretch">
+<span style="display: inline-flex; align-items: center; padding: 0 14px; color: var(--sub)">~/play · turn {{turn}}</span>
+<button type="button" class="sbt" onClick="{{toggle}}" aria-label="{{toggleLabel}}"><svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"></circle><path d="M8 1.75a6.25 6.25 0 0 1 0 12.5z" fill="currentColor"></path></svg><span>{{themeName}}</span></button>
+</div>
+</footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["frappe","latte"],"default":"frappe"},"$preview":{"width":1280,"height":900}}'>
+class Component extends DCLogic {
+  componentDidMount() {
+    if (/*PINNED*/false) return;
+    try {
+      const t = window.localStorage.getItem('conga-theme');
+      if (t === 'frappe' || t === 'latte') this.setState({ theme: t });
+    } catch (e) {}
+  }
+  componentDidUpdate(prev) {
+    if (this.props.theme && prev.theme !== this.props.theme) this.setState({ theme: this.props.theme });
+  }
+  init() {
+    return {
+      set: ['A♠', 'A♥', 'A♦'], run: ['5♣', '6♣', '7♣'], loose: ['K♠', '2♦', 'J♥'],
+      pile: ['9♣'], phase: 'draw', sel: -1, si: 0, oi: 0, turn: 1,
+      log: [{ t: 't0', who: 'opp', what: 'discard 9♣' }],
+      msg: 'your turn · draw from stock or take 9♣',
+      oppWhy: 'Discarded 9♣: across its belief sample it extends none of its melds, and it is the highest-value card it can spare.'
+    };
+  }
+  game() { return (this.state && this.state.g) || this.init(); }
+  rank(c) { return c.slice(0, -1); }
+  suit(c) { return c.slice(-1); }
+  val(c) { const r = this.rank(c); return r === 'A' ? 1 : r === 'J' ? 11 : r === 'Q' ? 12 : r === 'K' ? 13 : parseInt(r, 10); }
+  pts(c) { const v = this.val(c); return v > 10 ? 10 : v; }
+  rname(v) { return v === 1 ? 'A' : v === 11 ? 'J' : v === 12 ? 'Q' : v === 13 ? 'K' : String(v); }
+  fits(c, g) {
+    if (this.rank(c) === 'A') return 'set';
+    if (this.suit(c) !== '♣') return null;
+    const vs = g.run.map((x) => this.val(x));
+    const v = this.val(c);
+    return (v === Math.min.apply(null, vs) - 1 || v === Math.max.apply(null, vs) + 1) ? 'run' : null;
+  }
+  needs(g) {
+    const vs = g.run.map((x) => this.val(x));
+    const out = [];
+    const lo = Math.min.apply(null, vs) - 1, hi = Math.max.apply(null, vs) + 1;
+    if (lo >= 2) out.push(this.rname(lo) + '♣');
+    if (hi <= 13) out.push(this.rname(hi) + '♣');
+    return out.join(' or ');
+  }
+  act(fn) {
+    const g = JSON.parse(JSON.stringify(this.game()));
+    fn(g);
+    g.log = g.log.slice(0, 10);
+    this.setState({ g: g });
+  }
+  logIt(g, who, what) { g.log.unshift({ t: 't' + g.turn, who: who, what: what }); }
+  doDraw() {
+    this.act((g) => {
+      if (g.phase !== 'draw') return;
+      const stock = ['8♣', 'Q♥', '4♣', 'A♣', '3♠', 'J♣', '6♥', '2♣'];
+      const c = stock[g.si % stock.length]; g.si++;
+      g.loose.push(c); g.sel = g.loose.length - 1; g.phase = 'discard';
+      this.logIt(g, 'you', 'draw stock → ' + c);
+      g.msg = 'drew ' + c + ' · meld, or pick a loose card and discard';
+    });
+  }
+  doTake() {
+    this.act((g) => {
+      if (g.phase !== 'draw' || !g.pile.length) return;
+      const c = g.pile.pop();
+      g.loose.push(c); g.sel = g.loose.length - 1; g.phase = 'discard';
+      this.logIt(g, 'you', 'take ' + c);
+      g.msg = 'took ' + c + ' · meld, or pick a loose card and discard';
+    });
+  }
+  doMeld() {
+    this.act((g) => {
+      if (g.phase !== 'discard') return;
+      const moved = [];
+      let again = true;
+      while (again) {
+        again = false;
+        for (let i = 0; i < g.loose.length; i++) {
+          const c = g.loose[i];
+          const f = this.fits(c, g);
+          if (f) {
+            g[f].push(c);
+            if (f === 'run') g.run.sort((a, b) => this.val(a) - this.val(b));
+            g.loose.splice(i, 1); moved.push(c + ' → ' + f); again = true; break;
+          }
+        }
+      }
+      g.sel = -1;
+      if (!moved.length) { g.msg = 'nothing to meld · no loose card fits the set or the run'; return; }
+      this.logIt(g, 'you', 'meld ' + moved.join(', '));
+      g.msg = 'melded ' + moved.join(', ') + (g.loose.length <= 1 ? ' · close is legal now' : ' · pick a card to discard');
+    });
+  }
+  doDiscard() {
+    this.act((g) => {
+      if (g.phase !== 'discard' || g.sel < 0) return;
+      const c = g.loose.splice(g.sel, 1)[0];
+      g.pile.push(c);
+      this.logIt(g, 'you', 'discard ' + c);
+      const opp = ['3♥', 'Q♣', '2♠', '7♦', 'K♥', '5♠', '9♦', '4♥'];
+      const oc = opp[g.oi % opp.length]; g.oi++;
+      g.pile.push(oc);
+      this.logIt(g, 'opp', 'draw stock · discard ' + oc);
+      g.oppWhy = 'Drew from stock: ' + c + ' fit none of its melds. Discarded ' + oc + ': the least useful card across its belief sample.';
+      g.turn++; g.phase = 'draw'; g.sel = -1;
+      g.msg = 'your turn · draw from stock or take ' + oc;
+    });
+  }
+  doClose() {
+    this.act((g) => {
+      if (g.phase !== 'discard' || g.loose.length > 1) return;
+      const c = g.loose[0];
+      g.loose = []; g.phase = 'over'; g.sel = -1;
+      this.logIt(g, 'you', 'close' + (c ? ' with ' + c : '') + ' · clean split −10');
+      g.msg = 'closed · two melds, no loose card · clean split −10 at showdown';
+    });
+  }
+  pick(i) {
+    this.act((g) => {
+      if (g.phase !== 'discard') { g.msg = g.phase === 'over' ? 'game over · start a new game' : 'draw or take first'; return; }
+      g.sel = g.sel === i ? -1 : i;
+    });
+  }
+  face(c, i, sel) {
+    const s = this.suit(c);
+    const words = { '♠': 'spades', '♥': 'hearts', '♦': 'diamonds', '♣': 'clubs' };
+    const names = { A: 'Ace', J: 'Jack', Q: 'Queen', K: 'King' };
+    const r = this.rank(c);
+    return {
+      rl: '│ ' + r + ' │', sl: '│ ', sr: ' │', s: s,
+      sc: (s === '♥' || s === '♦') ? 'rd' : '',
+      label: (names[r] || r) + ' of ' + words[s] + (i === sel ? ', selected' : ''),
+      cls: i === sel ? 'cd on' : 'cd',
+      pressed: i === sel ? 'true' : 'false',
+      pick: () => this.pick(i)
+    };
+  }
+  hintFor(g) {
+    if (g.phase === 'over') return 'Game over: you closed with a clean split. Start a new game to play again.';
+    if (g.phase === 'draw') {
+      const top = g.pile[g.pile.length - 1];
+      if (!top) return 'Draw: the pile is empty.';
+      const f = this.fits(top, g);
+      if (f) return 'Take ' + top + ': it extends your ' + f + '.';
+      return 'Draw: ' + top + ' fits neither your set (any A) nor your run (needs ' + this.needs(g) + ').';
+    }
+    const fitting = g.loose.filter((c) => this.fits(c, g));
+    if (fitting.length) return 'Meld ' + fitting.join(' ') + ' first, then discard.';
+    if (g.loose.length <= 1) return 'Close now' + (g.loose[0] ? ' with ' + g.loose[0] : '') + ': set + run and no loose card, so the clean split earns −10.';
+    let worst = g.loose[0];
+    g.loose.forEach((c) => { if (this.pts(c) > this.pts(worst)) worst = c; });
+    return 'Discard ' + worst + ': highest points left loose (' + this.pts(worst) + ').';
+  }
+  renderVals() {
+    const st = this.state || {};
+    const theme = st.theme || this.props.theme || /*THEME*/'frappe';
+    const g = this.game();
+    const top = g.pile[g.pile.length - 1];
+    const empty = { rl: '│   │', sl: '│ ', sr: ' │', s: ' ', sc: '', label: 'empty pile' };
+    const pileFace = top ? this.face(top, -2, -1) : empty;
+    const closeOk = g.phase === 'discard' && g.loose.length <= 1;
+    return {
+      themeClass: 't-' + theme,
+      themeName: theme === 'frappe' ? 'frappé' : 'latte',
+      toggleLabel: theme === 'frappe' ? 'Switch to Latte (light) theme' : 'Switch to Frappé (dark) theme',
+      toggle: () => {
+        const cur = (this.state && this.state.theme) || theme;
+        const next = cur === 'frappe' ? 'latte' : 'frappe';
+        this.setState({ theme: next });
+        try { window.localStorage.setItem('conga-theme', next); } catch (e) {}
+      },
+      oppCount: 8,
+      backs: [1, 2, 3, 4, 5, 6, 7, 8],
+      pile: pileFace,
+      set: g.set.map((c, i) => this.face(c, i, -1)),
+      run: g.run.map((c, i) => this.face(c, i, -1)),
+      loose: g.loose.map((c, i) => this.face(c, i, g.sel)),
+      msg: g.msg,
+      turn: g.turn,
+      log: g.log.map((l) => ({ t: l.t, who: l.who, what: l.what, wc: l.who === 'you' ? 'who-you' : 'who-opp' })),
+      oppWhy: g.oppWhy,
+      hint: this.hintFor(g),
+      closeNote: g.phase === 'over' ? 'done · −10' : (closeOk ? 'legal now' : 'needs ≤1 loose · you have ' + g.loose.length),
+      dDis: g.phase !== 'draw',
+      tDis: g.phase !== 'draw' || !g.pile.length,
+      mDis: g.phase !== 'discard',
+      xDis: g.phase !== 'discard' || g.sel < 0,
+      cDis: !closeOk,
+      closeCls: closeOk ? 'kb go' : 'kb',
+      draw: () => this.doDraw(),
+      take: () => this.doTake(),
+      meld: () => this.doMeld(),
+      discard: () => this.doDiscard(),
+      close: () => this.doClose(),
+      reset: () => this.setState({ g: this.init() })
+    };
+  }
+}
+</script>
+</body>
+</html>

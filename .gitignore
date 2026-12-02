@@ -29,3 +29,16 @@ build/
 
 # Training datasets (committed weights live in crates/conga-ai/assets/)
 /data/
+
+# Zola build output (m11 web hub)
+/web/public/
+
+# wasm-pack output
+/crates/conga-wasm/pkg/
+
+# Vite + Node (m11 slice 4, D84)
+/web/node_modules/
+/web/static/js/islands/
+
+# WASM output copied into the web tree (built by `wasm-pack build` + copy step)
+/web/static/wasm/

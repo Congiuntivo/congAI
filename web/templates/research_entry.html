@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+
+{% block title %}{{ page.title }} — research — {{ config.title }}{% endblock %}
+{% block description %}{{ page.description | default(value=config.description) }}{% endblock %}
+{% block statusbar_path %}research/{{ page.slug }}{% endblock %}
+
+{% block content %}
+{% <pane label={"3:" ~ page.slug} accent={true} span="span-12"> %}
+<h1 class="pane-hero">{{ page.title }}</h1>
+<p class="mono tactic-meta">
+  <span class="tactic-meta-cell">{{ page.extra.accepted | default(value=page.date) }}</span>
+  <span class="tactic-meta-cell">
+    <span aria-hidden="true" class="tactic-status-dot tactic-status-{{ page.extra.status | default(value="accepted") }}"></span>{{ page.extra.status | default(value="accepted") | replace(from="_", to=" ") }}
+  </span>
+  {% if page.extra.tag %}<span class="tactic-meta-cell tactic-meta-link">{{ page.extra.tag }}</span>{% endif %}
+</p>
+{% </pane> %}
+
+{% <pane label="notes" span="span-12"> %}
+{{ page.content | safe }}
+{% </pane> %}
+
+{{ <tactic_pager
+    prev_href={get_url(path="/research/", trailing_slash=true)}
+    prev_label="Research index"
+    next_href={get_url(path="/tactics/", trailing_slash=true)}
+    next_label="Tactics" /> }}
+{% endblock %}

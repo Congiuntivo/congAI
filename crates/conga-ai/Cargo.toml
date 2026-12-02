@@ -6,15 +6,34 @@ rust-version.workspace = true
 license.workspace = true
 publish.workspace = true
 
+[features]
+default = ["match-harness", "transport", "dataset", "explainability"]
+# Headless match/rotation harness and the validation loop built on top.
+# Enables the slice of `eval.rs` that runs matches (`run_match`, `run_paired`,
+# `run_batch`, `run_match_n`, `run_rotation_n`, `run_rotation_batch`,
+# `report_from_rotations`, the `RotationReport`/`RotationBatch`/`RotationResult`
+# types and `DEFAULT_MAX_HANDS`). Pulls in `conga-server` (tokio), which does
+# not compile for `wasm32-unknown-unknown`.
+match-harness = ["dep:conga-server"]
+# Async Transport-driven client driver (`run_player`). Only used by the
+# server-coupled TUI/CLI runtime; the WASM build never needs it.
+transport = ["dep:conga-protocol", "dep:conga-server"]
+# Self-play dataset writer and the policy-clone training pipeline.
+# Rayon parallelism across games requires threads, which WASM lacks.
+dataset = ["match-harness", "dep:rayon"]
+# Explanation tooling: disagreement mining and counterfactual probes.
+# Reuses the match harness and reads/writes CSV.
+explainability = ["match-harness", "dep:csv"]
+
 [dependencies]
 conga-core = { path = "../conga-core" }
-conga-protocol = { path = "../conga-protocol" }
+conga-protocol = { path = "../conga-protocol", optional = true }
 conga-rules = { path = "../conga-rules" }
-conga-server = { path = "../conga-server" }
-csv = { workspace = true }
+conga-server = { path = "../conga-server", optional = true }
+csv = { workspace = true, optional = true }
 rand_chacha = { workspace = true }
 rand_core = { workspace = true }
-rayon = { workspace = true }
+rayon = { workspace = true, optional = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
 

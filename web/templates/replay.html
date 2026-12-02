@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+
+{% block title %}{{ page.title }} — Replays — {{ config.title }}{% endblock %}
+{% block statusbar_path %}replays/{{ page.slug }}{% endblock %}
+
+{% block content %}
+{% <pane label={"3:" ~ page.slug} accent={true} span="span-12"> %}
+<div>
+  <h1 class="pane-hero">{{ page.title }}</h1>
+  <p>{{ page.description | default(value="") }}</p>
+  <p class="mono pane-sub">{{ page.extra.agent0 }} vs {{ page.extra.agent1 }} · seed {{ page.extra.seed }} · match-to-100, both hands face up.</p>
+</div>
+{{ page.content | safe }}
+{% </pane> %}
+
+<div
+  id="replay-island"
+  class="span-12"
+  data-log-path="{{ get_url(path='replays/' ~ page.extra.log) }}"
+  data-agent0="{{ page.extra.agent0 }}"
+  data-agent1="{{ page.extra.agent1 }}"
+  data-wasm-base="{{ get_url(path='/wasm/', trailing_slash=true) }}"
+></div>
+<noscript>
+  {% <pane label="/replay" span="span-12"> %}
+  <p>The replay viewer runs the engine in WebAssembly and needs JavaScript enabled.</p>
+  {% </pane> %}
+</noscript>
+<link rel="stylesheet" href="{{ get_url(path='js/islands/style.css') }}">
+<script type="module" src="{{ get_url(path='js/islands/replay.js') }}"></script>
+{% endblock content %}

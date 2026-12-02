@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{{ config.title }}{% endblock %}</title>
+  <meta name="description" content="{% block description %}{{ config.description }}{% endblock %}">
+  {# Set the theme class early so there is no flash of unthemed content. #}
+  <script>
+    (function () {
+      try {
+        var t = window.localStorage.getItem("conga-theme");
+        if (t === "latte") document.documentElement.classList.add("t-latte");
+      } catch (e) {}
+    }());
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:ital,wght@0,400;0,500;0,700;1,400&display=swap">
+  <link rel="stylesheet" href="{{ get_url(path='main.css', trailing_slash=false) }}">
+  <link rel="icon" href="{{ get_url(path='favicon.ico', trailing_slash=false) }}" sizes="48x48">
+  <link rel="icon" href="{{ get_url(path='favicon.svg', trailing_slash=false) }}" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="{{ get_url(path='apple-touch-icon.png', trailing_slash=false) }}">
+  <link rel="manifest" href="{{ get_url(path='site.webmanifest', trailing_slash=false) }}">
+  <meta name="theme-color" content="#303446" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#eff1f5" media="(prefers-color-scheme: light)">
+  {# Social cards: absolute URLs are a hard requirement of the og
+     protocol, so they go through `get_url(absolute=true)` and follow
+     the build's base_url (localhost locally, the Pages origin in
+     CI — D92's no-hardcoded-environment rule). #}
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="{{ config.title }}">
+  <meta property="og:description" content="{{ config.description }}">
+  <meta property="og:image" content="{{ get_url(path='og-image.png', trailing_slash=false, absolute=true) }}">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="conga/ — a card cut corner to corner by the slash.">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:image" content="{{ get_url(path='og-image.png', trailing_slash=false, absolute=true) }}">
+</head>
+<body>
+<div class="shell">
+  <main class="main-grid">
+    {% block content %}{% endblock %}
+  </main>
+  <footer class="statusbar">
+    <nav class="statusbar-nav" aria-label="Sections">
+      <a class="statusbar-brand" href="{{ get_url(path='/') }}">
+        <svg class="brand-mark" viewBox="0 0 64 64" aria-hidden="true"><g><mask id="cutm" maskUnits="userSpaceOnUse" x="-8" y="-8" width="80" height="80"><rect x="-8" y="-8" width="80" height="80" fill="#fff"/><path d="M11.6 62L52.4 2" stroke="#000" stroke-width="12" stroke-linecap="round"/></mask><rect x="15" y="7" width="34" height="50" rx="5" fill="none" stroke="currentColor" stroke-width="4" mask="url(#cutm)"/><path d="M11.6 62L52.4 2" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"/></g></svg>conga/
+      </a>
+      <a class="statusbar-link" href="{{ get_url(path='/') }}"><span class="key">0</span>Home</a>
+      <a class="statusbar-link" href="{{ get_url(path='/play/', trailing_slash=true) }}"><span class="key">1</span>Play</a>
+      <a class="statusbar-link" href="{{ get_url(path='/tactics/', trailing_slash=true) }}"><span class="key">2</span>Tactics</a>
+      <a class="statusbar-link" href="{{ get_url(path='/research/', trailing_slash=true) }}"><span class="key">3</span>Research</a>
+      <a class="statusbar-link" href="{{ get_url(path='/replays/', trailing_slash=true) }}"><span class="key">4</span>Replays</a>
+      <a class="statusbar-link" href="https://github.com/Congiuntivo/congAI"><span class="key">5</span>GitHub</a>
+    </nav>
+    <div class="statusbar-right">
+      <span class="statusbar-path">~/{% block statusbar_path %}home{% endblock %}</span>
+      <button type="button" class="theme-toggle" id="theme-toggle" aria-label="Toggle theme">
+        <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true">
+          <circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"></circle>
+          <path d="M8 1.75a6.25 6.25 0 0 1 0 12.5z" fill="currentColor"></path>
+        </svg>
+        <span id="theme-label">Frappé</span>
+      </button>
+    </div>
+  </footer>
+</div>
+<script>
+  (function () {
+    var btn = document.getElementById("theme-toggle");
+    var label = document.getElementById("theme-label");
+    var root = document.documentElement;
+    function sync() {
+      var isLatte = root.classList.contains("t-latte");
+      label.textContent = isLatte ? "Latte" : "Frappé";
+    }
+    sync();
+    btn.addEventListener("click", function () {
+      var isLatte = root.classList.toggle("t-latte");
+      try {
+        window.localStorage.setItem("conga-theme", isLatte ? "latte" : "frappe");
+      } catch (e) {}
+      sync();
+    });
+
+    // Digit shortcuts wired to the footer nav: 0 home, 1-4 sections,
+    // 5 GitHub. On /play no game key is a digit (the D88 cursor model
+    // removed digit card-selection), so these stay live everywhere;
+    // the persisted match survives navigation away and back.
+    var map = {
+      "0": "{{ get_url(path='/') }}",
+      "1": "{{ get_url(path='/play/', trailing_slash=true) }}",
+      "2": "{{ get_url(path='/tactics/', trailing_slash=true) }}",
+      "3": "{{ get_url(path='/research/', trailing_slash=true) }}",
+      "4": "{{ get_url(path='/replays/', trailing_slash=true) }}",
+      "5": "https://github.com/Congiuntivo/congAI"
+    };
+    document.addEventListener("keydown", function (e) {
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      var tag = (e.target && e.target.tagName) || "";
+      if (tag === "INPUT" || tag === "TEXTAREA") return;
+      if (map[e.key]) window.location.href = map[e.key];
+    });
+  }());
+</script>
+</body>
+</html>
