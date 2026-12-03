@@ -57,7 +57,8 @@ pub use greedy::GreedyPlayer;
 pub use player::Player;
 pub use plug::{
     ActionPrior, ComposedConfig, ConfigError, LeafConfig, LeafEvaluator, PolicyNetPrior,
-    PriorConfig, RolloutLeaf, RolloutPolicySpec, Search, SearchConfig, UniformPrior, build_player,
+    PriorConfig, RolloutLeaf, RolloutPolicySpec, Search, SearchConfig, SearchDecision,
+    UniformPrior, build_player,
 };
 pub use random::RandomPlayer;
 pub use rule_based::RuleBasedPlayer;

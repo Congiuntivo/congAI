@@ -31,4 +31,4 @@ pub use config::{
 };
 pub use leaf::{LeafEvaluator, RolloutLeaf};
 pub use prior::{ActionPrior, PolicyNetPrior, UniformPrior};
-pub use search::Search;
+pub use search::{Search, SearchDecision};

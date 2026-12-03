@@ -64,7 +64,7 @@ use crate::greedy::GreedyPlayer;
 use crate::player::Player;
 use crate::plug::leaf::LeafEvaluator;
 use crate::plug::prior::ActionPrior;
-use crate::plug::search::Search;
+use crate::plug::search::{Search, SearchDecision};
 use crate::search::pimc::RolloutPolicy;
 
 /// Default per-decision iteration budget. 500 matches the m7 PIMC cost
@@ -675,11 +675,31 @@ impl Search for IsmctsSearch {
         prior: &dyn ActionPrior,
         rng: &mut ChaCha8Rng,
     ) -> Action {
+        self.choose_detailed(rules, obs, belief, legal, leaf, prior, rng)
+            .action
+    }
+
+    fn choose_detailed(
+        &mut self,
+        rules: &StandardConga,
+        obs: &Observation,
+        belief: &BeliefTracker,
+        legal: &[Action],
+        leaf: &mut dyn LeafEvaluator,
+        prior: &dyn ActionPrior,
+        rng: &mut ChaCha8Rng,
+    ) -> SearchDecision {
         if legal.len() == 1 {
-            return legal[0].clone();
+            return SearchDecision {
+                action: legal[0].clone(),
+                root_visits: Vec::new(),
+            };
         }
         if obs.phase == Phase::Showdown {
-            return GreedyPlayer.act(obs, legal);
+            return SearchDecision {
+                action: GreedyPlayer.act(obs, legal),
+                root_visits: Vec::new(),
+            };
         }
 
         // One prior call per decision, after the fast paths: the
@@ -706,14 +726,24 @@ impl Search for IsmctsSearch {
         let root = &tree.nodes[tree.root_idx()];
         let mut best_idx = 0usize;
         let mut best_visits: i64 = -1;
+        let mut root_visits = Vec::new();
         for (i, a) in legal.iter().enumerate() {
             let visits = root.children.get(a).map(|e| e.visits as i64).unwrap_or(-1);
             if visits > best_visits {
                 best_visits = visits;
                 best_idx = i;
             }
+            // B.1's producer trains the policy head toward the
+            // normalised visit distribution; unvisited legal actions
+            // are implicit zeros.
+            if let Some(e) = root.children.get(a) {
+                root_visits.push((a.clone(), e.visits));
+            }
         }
-        legal[best_idx].clone()
+        SearchDecision {
+            action: legal[best_idx].clone(),
+            root_visits,
+        }
     }
 }
 

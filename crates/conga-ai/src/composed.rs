@@ -57,6 +57,11 @@ where
     search: S,
     leaf: L,
     prior: P,
+    /// Root visit counts of the last `act` call, in the `legal` order
+    /// of that call. Empty when the search produced no tree (fast
+    /// paths, PIMC, the showdown fallback). Read by m9 B.1's dataset
+    /// producer after each `act`.
+    last_root_visits: Vec<(Action, u32)>,
 }
 
 impl<S, L, P> ComposedPlayer<S, L, P>
@@ -74,6 +79,7 @@ where
             search,
             leaf,
             prior,
+            last_root_visits: Vec::new(),
         }
     }
 
@@ -94,6 +100,21 @@ where
     /// player.
     pub fn leaf_mut(&mut self) -> &mut L {
         &mut self.leaf
+    }
+
+    /// Root visit counts from the last `act` call, as
+    /// `(action, visits)` pairs in that call's `legal` order. Empty for
+    /// searches that produce no tree. The dataset producer (m9 B.1)
+    /// reads this after every `act` to record the visit distribution.
+    pub fn last_root_visits(&self) -> &[(Action, u32)] {
+        &self.last_root_visits
+    }
+
+    /// The live belief tracker, if one has been initialised by an
+    /// `act` call. Exposed so the dataset producer (m9 B.1) can encode
+    /// and sample marginals from exactly the belief the search saw.
+    pub fn belief(&self) -> Option<&BeliefTracker> {
+        self.belief.as_ref()
     }
 
     fn ensure_belief(&mut self, obs: &Observation) {
@@ -119,7 +140,7 @@ where
             .belief
             .as_ref()
             .expect("belief initialised by ensure_belief");
-        self.search.choose(
+        let decision = self.search.choose_detailed(
             &self.rules,
             obs,
             belief,
@@ -127,7 +148,9 @@ where
             &mut self.leaf,
             &self.prior,
             &mut self.rng,
-        )
+        );
+        self.last_root_visits = decision.root_visits;
+        decision.action
     }
 
     fn notify(&mut self, event: &Event) {
