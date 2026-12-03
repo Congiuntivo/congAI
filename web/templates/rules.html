@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+
+{% block title %}/rules — {{ config.title }}{% endblock %}
+{% block description %}{{ page.description | default(value=config.description) }}{% endblock %}
+{% block statusbar_path %}rules{% endblock %}
+
+{% block content %}
+{{ page.content | safe }}
+{% endblock %}

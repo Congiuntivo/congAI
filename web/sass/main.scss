@@ -521,3 +521,121 @@ code.mono {
   background: var(--cg-mantle);
   border-radius: 4px;
 }
+
+// Shared card tile, one source of truth: `board.svelte` renders hand
+// cards with these classes (they load through main.css on every page,
+// islands included), and the static /rules figures render the same
+// markup with no JS. Promoted from board.svelte's scoped styles.
+.card {
+  position: relative;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 54px;
+  height: 72px;
+  border: 1px solid var(--cg-ov);
+  border-radius: 4px;
+  background: var(--cg-mantle);
+  color: var(--cg-text);
+  font-family: var(--cg-font-mono);
+  font-size: 20px;
+  padding: 0;
+  gap: 4px;
+}
+
+button.card {
+  cursor: pointer;
+}
+
+.card.hovered,
+.card:hover {
+  border-color: var(--cg-blue);
+  outline: 1px solid var(--cg-blue);
+}
+
+.card-face {
+  font-size: 22px;
+}
+
+// Pile tiles (the board's stock/discard tiles): the same 54×72 tile
+// as .card, centered text, no face split. Defined here so the color
+// order below holds: .red must come after these rules to win on red
+// suits — scoped island rules must not re-declare color on them.
+.pile-count,
+.pile-card,
+.pile-tile {
+  display: inline-flex;
+  width: 54px;
+  height: 72px;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--cg-ov);
+  border-radius: 4px;
+  font-size: 20px;
+  color: var(--cg-text);
+  background: var(--cg-mantle);
+}
+
+// Face-down tile (the close card on /rules): a diagonal cut across the
+// back, kin to the conga/ brand mark.
+.card.back {
+  background-image: linear-gradient(
+    to top right,
+    transparent 46.5%,
+    var(--cg-blue) 46.5%,
+    var(--cg-blue) 53.5%,
+    transparent 53.5%
+  );
+}
+
+// Red suits: hearts and diamonds, on tiles and inline glyphs alike.
+.red {
+  color: var(--cg-red);
+}
+
+// Keyboard-key chip in mono prose (help overlays, page captions).
+// The statusbar's own .key stays nested there: footer keys are dimmer.
+.key {
+  color: var(--cg-blue);
+}
+
+// Rules page: reference tables and card-figure layout.
+.rules-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+  margin: 12px 0 4px;
+
+  th {
+    font-family: var(--cg-font-mono);
+    font-size: 12px;
+    color: var(--cg-sub);
+  }
+
+  th,
+  td {
+    border: 1px solid var(--cg-ov);
+    padding: 6px 10px;
+    text-align: left;
+    vertical-align: top;
+    color: var(--cg-text);
+  }
+}
+
+.rules-cards-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 24px;
+  margin: 16px 0 4px;
+}
+
+.rules-figure {
+  margin: 0;
+  text-align: center;
+}
+
+.rules-cards {
+  display: inline-flex;
+  gap: 10px;
+}

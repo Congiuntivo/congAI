@@ -49,11 +49,12 @@
         <svg class="brand-mark" viewBox="0 0 64 64" aria-hidden="true"><g><mask id="cutm" maskUnits="userSpaceOnUse" x="-8" y="-8" width="80" height="80"><rect x="-8" y="-8" width="80" height="80" fill="#fff"/><path d="M11.6 62L52.4 2" stroke="#000" stroke-width="12" stroke-linecap="round"/></mask><rect x="15" y="7" width="34" height="50" rx="5" fill="none" stroke="currentColor" stroke-width="4" mask="url(#cutm)"/><path d="M11.6 62L52.4 2" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"/></g></svg>conga/
       </a>
       <a class="statusbar-link" href="{{ get_url(path='/') }}"><span class="key">0</span>Home</a>
-      <a class="statusbar-link" href="{{ get_url(path='/play/', trailing_slash=true) }}"><span class="key">1</span>Play</a>
-      <a class="statusbar-link" href="{{ get_url(path='/tactics/', trailing_slash=true) }}"><span class="key">2</span>Tactics</a>
-      <a class="statusbar-link" href="{{ get_url(path='/research/', trailing_slash=true) }}"><span class="key">3</span>Research</a>
-      <a class="statusbar-link" href="{{ get_url(path='/replays/', trailing_slash=true) }}"><span class="key">4</span>Replays</a>
-      <a class="statusbar-link" href="https://github.com/Congiuntivo/congAI"><span class="key">5</span>GitHub</a>
+      <a class="statusbar-link" href="{{ get_url(path='/rules/', trailing_slash=true) }}"><span class="key">1</span>Rules</a>
+      <a class="statusbar-link" href="{{ get_url(path='/play/', trailing_slash=true) }}"><span class="key">2</span>Play</a>
+      <a class="statusbar-link" href="{{ get_url(path='/tactics/', trailing_slash=true) }}"><span class="key">3</span>Tactics</a>
+      <a class="statusbar-link" href="{{ get_url(path='/research/', trailing_slash=true) }}"><span class="key">4</span>Research</a>
+      <a class="statusbar-link" href="{{ get_url(path='/replays/', trailing_slash=true) }}"><span class="key">5</span>Replays</a>
+      <a class="statusbar-link" href="https://github.com/Congiuntivo/congAI"><span class="key">6</span>GitHub</a>
     </nav>
     <div class="statusbar-right">
       <span class="statusbar-path">~/{% block statusbar_path %}home{% endblock %}</span>
@@ -85,17 +86,18 @@
       sync();
     });
 
-    // Digit shortcuts wired to the footer nav: 0 home, 1-4 sections,
-    // 5 GitHub. On /play no game key is a digit (the D88 cursor model
+    // Digit shortcuts wired to the footer nav: 0 home, 1-5 sections,
+    // 6 GitHub. On /play no game key is a digit (the D88 cursor model
     // removed digit card-selection), so these stay live everywhere;
     // the persisted match survives navigation away and back.
     var map = {
       "0": "{{ get_url(path='/') }}",
-      "1": "{{ get_url(path='/play/', trailing_slash=true) }}",
-      "2": "{{ get_url(path='/tactics/', trailing_slash=true) }}",
-      "3": "{{ get_url(path='/research/', trailing_slash=true) }}",
-      "4": "{{ get_url(path='/replays/', trailing_slash=true) }}",
-      "5": "https://github.com/Congiuntivo/congAI"
+      "1": "{{ get_url(path='/rules/', trailing_slash=true) }}",
+      "2": "{{ get_url(path='/play/', trailing_slash=true) }}",
+      "3": "{{ get_url(path='/tactics/', trailing_slash=true) }}",
+      "4": "{{ get_url(path='/research/', trailing_slash=true) }}",
+      "5": "{{ get_url(path='/replays/', trailing_slash=true) }}",
+      "6": "https://github.com/Congiuntivo/congAI"
     };
     document.addEventListener("keydown", function (e) {
       if (e.ctrlKey || e.metaKey || e.altKey) return;

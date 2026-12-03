@@ -8,6 +8,7 @@ log = "stalemate.jsonl"
 agent0 = "random"
 agent1 = "random"
 seed = 4
+rules_anchor = "stalemate"
 +++
 
 What happens when nobody can close? Each hand cycles draws and

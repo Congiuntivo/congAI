@@ -61,7 +61,4 @@
     color: var(--cg-sub);
     font-size: 13px;
   }
-  .key {
-    color: var(--cg-blue);
-  }
 </style>

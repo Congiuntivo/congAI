@@ -4,8 +4,9 @@ Claude updates this file at every stop. A new session reads it first.
 
 ## Now
 
-- Nothing in progress on `main`. Milestone 11 (web hub) was accepted on 2026-12-02, merged and tagged `m11-accepted`. The site is deployed and verified live at https://congiuntivo.github.io/congAI/ (Pages source "GitHub Actions"; the first deploy needed the one-time setting, then the failed job was rerun).
-- Milestone 9 (search, value model, self-play RL) continues in parallel on branch `m9-search-rl` (D83), awaiting Simone's go-ahead to open slice A.0.
+- **The rules page is built on branch `m11-rules-page` and awaiting Simone's review** (D95 + the D96 review fixes). Five commits: slice 0 the design recorded; slice A the `/rules/` page (primer act one "the game", "if you know Rummy" box, act two "this engine's variation" with see-it replay pointers, the reference appendix mirroring `docs/design.md`); slice B the nav renumber — rules takes digit `1`, all sections shift, 0 Home to 6 GitHub (also fixing two pre-existing stale labels on the replay cards and detail pages); slice C the wiring — the `/play` help overlay's "The game" section, replay captions deep-linked to rules anchors, the home rules line; then the D96 review fix — the card figures now reuse the board's `.card` component (promoted to `main.scss`, one source for static and island), `.key` unified across the three islands, and the home grid introduces `/rules/` with a full-width card. Checks: fmt, clippy, 436 Rust tests (no Rust code touched), svelte-check 0/0, Vitest 46/46, zola build green, plus a headless computed-style check proving the rules and play card tiles render identically.
+- On acceptance: merge to `main` (no new tag; Simone left it to me), then the push deploys it.
+- Milestone 11 (web hub) was accepted on 2026-12-02 and deployed live at https://congiuntivo.github.io/congAI/. Milestone 9 (search, value model, self-play RL) continues in parallel on branch `m9-search-rl` (D83), awaiting Simone's go-ahead to open slice A.0.
 - Last accepted tag: `m11-accepted`
 
 ## Done
@@ -53,6 +54,6 @@ Claude updates this file at every stop. A new session reads it first.
 
 ## Next
 
-- **The rules page** (planned post-m11, Simone's call 2026-12-02, content sketch in `docs/plans/m11.md`): a static `/rules/` section teaching Conga in general and then this repo's variation specifically — nobody outside Uruguay knows the game, and the site currently assumes they do. Everything must match the engine, sourced from `docs/design.md`.
+- **The rules page** is now built on `m11-rules-page` awaiting review (see Now). What remains after acceptance: the deployed site picks it up on the next push to `main`, and the exit test is Simone's to run — a cold reader finishes the page, opens a replay, and correctly predicts the next legal action and why the hand scored what it scored.
 - Milestone 9, planned at `docs/plans/m9.md`: the search architecture (SO-ISMCTS primary, D66), a three-head network at the leaf (D67) and AlphaZero-style self-play RL, in phases A, B and C with independent accept gates. Branch `m9-search-rl` from `main` at `m8-accepted`. Awaiting Simone's go-ahead to open slice A.0. The quantitative baselines it must beat are m7's slice-5d measurement (`search-cs` at 35% against direct `clean-split-close` at 55%) and m8's two: the 0.80 pp exploitability floor and `search-br` at 8.33%, which together rule out the opponent model as the explanation for the PIMC deficit and leave the search frame itself. Its trained agent joins `/play` by whitelisting plus one dispatcher entry (D80).
 - The rule-based rework D38 deferred, if Simone wants it: a discard rule that beats greedy. The slice-6 floor makes the case concrete, since the exploitability estimate m8 ships is in effect a measurement of D28's heuristic leaking through the wrapper that was built on top of it. See the second open question above. Not in the m9 plan as written.

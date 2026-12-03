@@ -8,6 +8,7 @@ log = "comeback.jsonl"
 agent0 = "score-aware"
 agent1 = "greedy"
 seed = 29
+rules_anchor = "closing"
 +++
 
 The match equity story (m5) played out on a single seed. Ten hands in,

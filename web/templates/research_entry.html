@@ -5,7 +5,7 @@
 {% block statusbar_path %}research/{{ page.slug }}{% endblock %}
 
 {% block content %}
-{% <pane label={"3:" ~ page.slug} accent={true} span="span-12"> %}
+{% <pane label={"4:" ~ page.slug} accent={true} span="span-12"> %}
 <h1 class="pane-hero">{{ page.title }}</h1>
 <p class="mono tactic-meta">
   <span class="tactic-meta-cell">{{ page.extra.accepted | default(value=page.date) }}</span>

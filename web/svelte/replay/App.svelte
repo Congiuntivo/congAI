@@ -331,9 +331,6 @@
     font-size: 12px;
     color: var(--cg-sub);
   }
-  .key {
-    color: var(--cg-blue);
-  }
   .goto-input {
     width: 160px;
     padding: 8px 10px;

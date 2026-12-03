@@ -8,6 +8,7 @@ log = "clean-split-close.jsonl"
 agent0 = "clean-split-close"
 agent1 = "rule-based"
 seed = 11
+rules_anchor = "bonuses"
 +++
 
 The m6 tactic page in the flesh. Seat 0 (clean-split-close) closes hand 3

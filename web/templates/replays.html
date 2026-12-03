@@ -4,7 +4,7 @@
 {% block statusbar_path %}replays{% endblock %}
 
 {% block content %}
-{% <pane label="3:replays" span="span-12"> %}
+{% <pane label="5:replays" span="span-12"> %}
 <div>
   <h1 class="pane-hero">Replays</h1>
   <p>Curated matches, logged from real headless runs and replayed in your browser by the same engine. Both hands are face up: scrub with <span class="mono" style="color: var(--cg-blue)">n</span>/<span class="mono" style="color: var(--cg-blue)">p</span>, jump with <span class="mono" style="color: var(--cg-blue)">Home</span>/<span class="mono" style="color: var(--cg-blue)">End</span>.</p>
@@ -12,7 +12,7 @@
 {% </pane> %}
 
 {% for replay in section.pages %}
-{% <pane_link label={"3:" ~ replay.slug} href={replay.permalink} span="span-4"> %}
+{% <pane_link label={"5:" ~ replay.slug} href={replay.permalink} span="span-4"> %}
 <span class="pane-title">{{ replay.title }}</span>
 <span class="pane-sub">{{ replay.description | default(value="") }}</span>
 <span class="pane-cta">{{ replay.extra.agent0 }} vs {{ replay.extra.agent1 }} · seed {{ replay.extra.seed }} &rarr;</span>
