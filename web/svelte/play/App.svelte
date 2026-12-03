@@ -1032,9 +1032,6 @@
     margin: 0;
     color: var(--cg-sub);
   }
-  .key {
-    color: var(--cg-blue);
-  }
   .overlay-hint {
     margin-top: 12px;
     font-size: 12px;

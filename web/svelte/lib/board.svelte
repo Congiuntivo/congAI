@@ -187,20 +187,6 @@
     font-size: 12px;
     color: var(--cg-sub);
   }
-  .pile-count,
-  .pile-card,
-  .pile-tile {
-    display: inline-flex;
-    width: 54px;
-    height: 72px;
-    align-items: center;
-    justify-content: center;
-    border: 1px solid var(--cg-ov);
-    border-radius: 4px;
-    font-size: 20px;
-    color: var(--cg-text);
-    background: var(--cg-mantle);
-  }
   .pile-tile {
     cursor: pointer;
   }
@@ -240,13 +226,13 @@
   .melds-cards {
     display: inline-flex;
     gap: 4px;
+    color: var(--cg-text);
   }
   .card-mini {
     display: inline-flex;
     padding: 2px 6px;
     background: var(--cg-mantle);
     border-radius: 3px;
-    color: var(--cg-text);
   }
   .hand {
     display: flex;
@@ -265,39 +251,5 @@
     display: flex;
     gap: 10px;
     flex-wrap: wrap;
-  }
-  .card {
-    position: relative;
-    display: inline-flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    width: 54px;
-    height: 72px;
-    border: 1px solid var(--cg-ov);
-    border-radius: 4px;
-    background: var(--cg-mantle);
-    color: var(--cg-text);
-    font-family: var(--cg-font-mono);
-    font-size: 20px;
-    padding: 0;
-    gap: 4px;
-  }
-  button.card {
-    cursor: pointer;
-  }
-  .card.red {
-    color: var(--cg-red);
-  }
-  .card.hovered,
-  .card:hover {
-    border-color: var(--cg-blue);
-    outline: 1px solid var(--cg-blue);
-  }
-  .card-face {
-    font-size: 22px;
-  }
-  .red {
-    color: var(--cg-red);
   }
 </style>

@@ -25,8 +25,8 @@ description = "Conga from zero: the game as played in Uruguay, then exactly what
 <p>Forty cards: ranks 1 to 10 in each of four suits, no jokers.</p>
 <p class="mono" style="font-size: 14px; line-height: 1.9;">
   1♠ 2♠ 3♠ 4♠ 5♠ 6♠ 7♠ 8♠ 9♠ 10♠<br>
-  1<span class="suit-red">♥</span> 2<span class="suit-red">♥</span> … 10<span class="suit-red">♥</span> &nbsp;
-  1<span class="suit-red">♦</span> 2<span class="suit-red">♦</span> … 10<span class="suit-red">♦</span> &nbsp;
+  1<span class="red">♥</span> 2<span class="red">♥</span> … 10<span class="red">♥</span> &nbsp;
+  1<span class="red">♦</span> 2<span class="red">♦</span> … 10<span class="red">♦</span> &nbsp;
   1♣ 2♣ … 10♣
 </p>
 <p>Every card counts its face value: the 4 is worth 4, the 10 is worth 10. There is no ace-is-one special case; the 1 is simply the lowest card.</p>
@@ -50,19 +50,19 @@ description = "Conga from zero: the game as played in Uruguay, then exactly what
 <p>Every card sits in at most one meld; a card cannot do double duty.</p>
 <div class="rules-cards-row">
   <figure class="rules-figure">
-    <svg viewBox="0 0 168 70" width="168" height="70" role="img" aria-label="A set: the 8 of spades, the 8 of hearts and the 8 of diamonds.">
-      <g transform="translate(2,2)"><rect class="rules-card" width="48" height="66" rx="6"/><text class="rules-rank" x="8" y="20">8</text><text class="rules-suit" x="24" y="52">♠</text></g>
-      <g transform="translate(60,2)"><rect class="rules-card" width="48" height="66" rx="6"/><text class="rules-rank" x="8" y="20">8</text><text class="rules-suit rules-suit-red" x="24" y="52">♥</text></g>
-      <g transform="translate(118,2)"><rect class="rules-card" width="48" height="66" rx="6"/><text class="rules-rank" x="8" y="20">8</text><text class="rules-suit rules-suit-red" x="24" y="52">♦</text></g>
-    </svg>
+    <span class="rules-cards">
+      <span class="card mono"><span class="card-face">8♠</span></span>
+      <span class="card mono red"><span class="card-face">8♥</span></span>
+      <span class="card mono red"><span class="card-face">8♦</span></span>
+    </span>
     <figcaption class="mono pane-sub">a set: three 8s</figcaption>
   </figure>
   <figure class="rules-figure">
-    <svg viewBox="0 0 168 70" width="168" height="70" role="img" aria-label="A run: the 6, 7 and 8 of hearts.">
-      <g transform="translate(2,2)"><rect class="rules-card" width="48" height="66" rx="6"/><text class="rules-rank" x="8" y="20">6</text><text class="rules-suit rules-suit-red" x="24" y="52">♥</text></g>
-      <g transform="translate(60,2)"><rect class="rules-card" width="48" height="66" rx="6"/><text class="rules-rank" x="8" y="20">7</text><text class="rules-suit rules-suit-red" x="24" y="52">♥</text></g>
-      <g transform="translate(118,2)"><rect class="rules-card" width="48" height="66" rx="6"/><text class="rules-rank" x="8" y="20">8</text><text class="rules-suit rules-suit-red" x="24" y="52">♥</text></g>
-    </svg>
+    <span class="rules-cards">
+      <span class="card mono red"><span class="card-face">6♥</span></span>
+      <span class="card mono red"><span class="card-face">7♥</span></span>
+      <span class="card mono red"><span class="card-face">8♥</span></span>
+    </span>
     <figcaption class="mono pane-sub">a run: 6 7 8, one suit</figcaption>
   </figure>
 </div>
@@ -146,16 +146,16 @@ description = "Conga from zero: the game as played in Uruguay, then exactly what
 <p>The two bonuses belong to the <strong>closer alone</strong>. A close with zero unmatched cards scores <span class="chip mono">&minus;10</span>; a 7-card run in one suit — a <em>conga</em> — scores <span class="chip mono">&minus;50</span> instead, and does not end the match. Nobody else earns either bonus: emptying your hand during the showdown does <em>not</em> earn the &minus;10, because the bonus is judged at the moment of closing.</p>
 <div class="rules-cards-row">
   <figure class="rules-figure">
-    <svg viewBox="0 0 456 70" width="456" height="70" role="img" aria-label="A clean-split close: four 7s, the 3 4 5 of hearts, and the close card discarded face down.">
-      <g transform="translate(2,2)"><rect class="rules-card" width="48" height="66" rx="6"/><text class="rules-rank" x="8" y="20">7</text><text class="rules-suit" x="24" y="52">♠</text></g>
-      <g transform="translate(60,2)"><rect class="rules-card" width="48" height="66" rx="6"/><text class="rules-rank" x="8" y="20">7</text><text class="rules-suit rules-suit-red" x="24" y="52">♥</text></g>
-      <g transform="translate(118,2)"><rect class="rules-card" width="48" height="66" rx="6"/><text class="rules-rank" x="8" y="20">7</text><text class="rules-suit rules-suit-red" x="24" y="52">♦</text></g>
-      <g transform="translate(176,2)"><rect class="rules-card" width="48" height="66" rx="6"/><text class="rules-rank" x="8" y="20">7</text><text class="rules-suit" x="24" y="52">♣</text></g>
-      <g transform="translate(234,2)"><rect class="rules-card" width="48" height="66" rx="6"/><text class="rules-rank" x="8" y="20">3</text><text class="rules-suit rules-suit-red" x="24" y="52">♥</text></g>
-      <g transform="translate(292,2)"><rect class="rules-card" width="48" height="66" rx="6"/><text class="rules-rank" x="8" y="20">4</text><text class="rules-suit rules-suit-red" x="24" y="52">♥</text></g>
-      <g transform="translate(350,2)"><rect class="rules-card" width="48" height="66" rx="6"/><text class="rules-rank" x="8" y="20">5</text><text class="rules-suit rules-suit-red" x="24" y="52">♥</text></g>
-      <g transform="translate(408,2)"><rect class="rules-card rules-card-back" width="48" height="66" rx="6"/><path class="rules-card-slash" d="M418 60 L446 12"/></g>
-    </svg>
+    <span class="rules-cards">
+      <span class="card mono"><span class="card-face">7♠</span></span>
+      <span class="card mono red"><span class="card-face">7♥</span></span>
+      <span class="card mono red"><span class="card-face">7♦</span></span>
+      <span class="card mono"><span class="card-face">7♣</span></span>
+      <span class="card mono red"><span class="card-face">3♥</span></span>
+      <span class="card mono red"><span class="card-face">4♥</span></span>
+      <span class="card mono red"><span class="card-face">5♥</span></span>
+      <span class="card mono back" aria-label="the close card, discarded face down"></span>
+    </span>
     <figcaption class="mono pane-sub">the &minus;10 close: all seven kept cards in melds, the throw is face down</figcaption>
   </figure>
 </div>
