@@ -168,20 +168,82 @@ What the numbers say, carefully:
   recommend (i), with a small A.5 wiring the prior into root PUCT so
   the champion name is honest before Phase B builds on it.
 
-## Next
+## A.5 follow-up: the prior wired, the champion re-measured
 
-- Simone decides whether to launch the full 2000-paired-deal exit
-  regression (~430 CPU-hours ≈ 36 h wall on 12 cores, release):
-  `cargo test -p conga-ai --test phase_a_exit --release -- --ignored --nocapture`.
-  On the diagnostic's evidence it will fail; do not run it as named
-  until the prior is wired.
-- Simone decides the phase gate: accept Phase A as scaffolding
-  (recommendation) and open B.1, possibly with a small A.5 that wires
-  `ActionPrior` into root PUCT first; or try the A1 fallback
-  (MO-ISMCTS), which does not touch the indicted component.
-- The prior-wiring design choice, if A.5 happens: root-only prior
-  (one forward per decision) versus per-node prior (one forward per
-  expansion, over determinized observations).
+A.5 (D77) wires `ActionPrior` into ISMCTS root PUCT (root-only, one
+`prior` call per decision; inner nodes stay uniform; uniform
+behaviour pinned bit-identical by the A.2 equivalence tests plus
+`tests/ismcts_prior.rs`). `ismcts-cs-policy.toml` now behaves
+differently from `ismcts-cs.toml`, so the A.4 exit diagnostic (which
+measured the champion *as an alias of* `ismcts-cs`) no longer
+describes the champion. The re-measure:
+
+- **Cost, one paired deal (seed 164, release):** 4344 s ≈ 72 min,
+  ≈ 36 CPU-min per match — 5.5x the pre-wire rate. One policy-net
+  forward per decision cannot explain that; the prior changes the
+  champion's play so matches run far longer (more hands, more
+  decisions on both sides). `decisions/s` dropped below 0.5.
+- **Single pair:** 0/2, mean score 102.5 vs 76.5. Same direction as
+  every Phase A cell against `clean-split-close`: the searching side
+  ends above the elimination line.
+
+<!-- A5_DIAGNOSTIC -->
+
+**30 paired deals (seed 164, release, 12 cores):**
+
+```
+crates/conga-ai/configs/phase_a/ismcts-cs-policy.toml vs clean-split-close (seats=2):
+19/60 = 31.7%, Wilson 95% [21.3%, 44.2%], mean score 100.1 vs 68.4,
+decisions/s 4 (parallel aggregate), duration 8092.1s
+```
+
+Against the uniform-prior diagnostic (33.0% [24.6%, 42.7%], mean
+102.8 vs 71.5): the intervals overlap almost entirely and the
+mean-score gap is unchanged (−31.7 vs −31.3). The m7 policy prior
+does not move the `clean-split-close` number; it multiplies the
+cost. The prior axis is a Phase A dead end, consistent with the m7
+history (the clone scored 1/20 against rule-based in the m7
+ladder, D54's dataset ceiling). Phase B's learned leaf is the
+remaining in-plan lever, and the exit gate waits for it.
+
+Cost, measured from the 30-pair batch: 8092 s wall on 12 cores for
+60 matches ⇒ ≈ 27 CPU-min per match, 4x the pre-wire rate (the
+single-pair reading of 72 min was contended by this batch and is an
+upper bound). The split between "matches run longer" and "each
+decision is dearer" is unmeasured; the macro number is what
+matters: at ≈ 27 CPU-min per match the committed 2000-pair exit
+regression is ≈ 1800 CPU-hours, ≈ 7.5 days on 12 cores, and is not
+runnable before Phase B's cheap leaf.
+
+Consequences, stated plainly:
+
+- The committed exit regression's cost note (≈ 430 CPU-hours for
+  2000 pairs) was written for the pre-wire rate. At ≈ 36 CPU-min per
+  match the same 2000 paired deals is ≈ 2400 CPU-hours, ≈ 8 days on
+  12 cores. The full-budget exit gate is not runnable at Phase A's
+  per-decision cost, prior or no prior; this is the same wall the
+  Phase A performance note predicted and the reason the plan's
+  budget decision (D76) deferred the heavy grids to Phase B.
+- The m7 policy net is a behavioural clone of the m6-era ladder
+  (D54, and m7's slice-5 attempt C scored 1/20 against rule-based).
+  A root prior drawn from a weak clone plausibly drags the search
+  toward the clone's preferences when the prior is peaked and the
+  exploration term concentrates visits on the prior's argmax. The
+  re-measured win rate below tests that directly: if the wired
+  champion is at or below the uniform champion's 33%, the prior axis
+  is a Phase A dead end and Phase B's learned leaf is the last
+  in-plan lever.
+
+## Next (updated after A.5)
+
+- The exit regression as committed (2000 paired deals) is not
+  runnable at Phase A's per-decision cost: pre-wire ≈ 430 CPU-hours,
+  wired ≈ 2400 CPU-hours (≈ 8 days on 12 cores). Any exit-gate run
+  waits for Phase B's cheap leaf, or runs at a reduced pair count
+  Simone chooses.
+- The phase gate is decided (D77): Phase A accepted as scaffolding,
+  the A1 fallback is not taken, Phase B opens next (B.1, dataset
+  producer).
 - The N=3 and N=4 leg of the Phase A exit test needs a decision: the
   plan words it as "does not regress against `clean-split-close` at
   N=3 or N=4", but `clean-split-close` refuses above 2 seats (D62).

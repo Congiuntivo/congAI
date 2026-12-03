@@ -7,12 +7,14 @@
 //! asserts the champion beats `clean-split-close` with the Wilson 95%
 //! lower bound above 0.5 over 2000 paired deals (4000 matches).
 //!
-//! Cost (D76): measured on this machine (release, seed 164), one
-//! paired deal of the champion vs `clean-split-close` takes 780.8 s
-//! (two matches, serial within the pair), so a match is ≈ 6.5 CPU-min
-//! and 4000 matches is ≈ 430 CPU-hours — ≈ 18 days serial, ≈ 36 h
-//! wall on 12 cores through `run_batch_parallel`. Never run it
-//! through the serial `run_batch`.
+//! Cost (D76, re-measured after A.5 wired the prior): the champion
+//! cell costs ≈ 27 CPU-min per match (30-pair batch, release, 12
+//! cores: 8092 s for 60 matches; 4x the pre-wire rate, doc at
+//! `docs/experiments/m9/phase_a_grid.md`), so 4000 matches is
+//! ≈ 1800 CPU-hours — ≈ 75 days serial, ≈ 7.5 days wall on 12 cores
+//! through `run_batch_parallel`. Not runnable before Phase B's
+//! cheap leaf; run only if Simone explicitly wants the full-budget
+//! number. Never run it through the serial `run_batch`.
 
 use std::path::Path;
 
@@ -65,7 +67,7 @@ fn phase_a_configs_all_load_and_build() {
 }
 
 #[test]
-#[ignore = "slow: the Phase A exit gate at full budget, measured ≈430 CPU-hours (≈36 h wall on 12 cores, release, via run_batch_parallel). Run with --release --ignored --nocapture"]
+#[ignore = "slow: the Phase A exit gate at full budget, ≈1800 CPU-hours at the A.5-wired champion rate (≈7.5 days wall on 12 cores, release, via run_batch_parallel). Not runnable before Phase B's cheap leaf. Run with --release --ignored --nocapture"]
 fn ismcts_cs_policy_beats_clean_split_close() {
     let rules = StandardConga::default();
     let pairs = 2000;
