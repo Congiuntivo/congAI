@@ -39,9 +39,10 @@
 
   interface Props {
     wasmBase: string;
+    rulesUrl: string;
   }
 
-  let { wasmBase }: Props = $props();
+  let { wasmBase, rulesUrl }: Props = $props();
 
   const AGENTS = [
     "random",
@@ -679,6 +680,17 @@
   {#if showHelp}
     <div class="overlay" role="dialog" aria-label="Help">
       <div class="overlay-box overlay-help mono">
+        <h2>The game</h2>
+        <p class="help-game">
+          Draw one card — the stock, or the top discard — then discard one. Build your seven-card
+          hand into <strong>sets</strong> (same rank) and <strong>runs</strong> (same suit,
+          consecutive). You may close when at most two cards are left over and they sum to 5 or
+          less: discard one face down. Points are bad — everyone counts what is left in hand,
+          above 100 you are out, and the last player in wins.
+        </p>
+        <p class="help-game-rules">
+          <a href={rulesUrl}>Never played? Read the full rules &rarr;</a>
+        </p>
         <h2>Keys</h2>
         <dl>
           <dt><span class="key">←</span> / <span class="key">→</span></dt>
@@ -994,6 +1006,24 @@
     grid-template-columns: 1fr 2fr;
     gap: 8px 16px;
     margin: 0;
+  }
+  .overlay-help h2 {
+    margin-top: 16px;
+    font-size: 13px;
+    color: var(--cg-sub);
+  }
+  .overlay-help h2:first-child {
+    margin-top: 0;
+  }
+  .overlay-help .help-game {
+    color: var(--cg-text);
+    max-width: 52ch;
+  }
+  .overlay-help .help-game-rules {
+    margin-top: 4px;
+  }
+  .overlay-help .help-game-rules a {
+    color: var(--cg-blue);
   }
   .overlay-help dt {
     color: var(--cg-text);

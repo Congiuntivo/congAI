@@ -9,6 +9,7 @@
   <h1 class="pane-hero">{{ page.title }}</h1>
   <p>{{ page.description | default(value="") }}</p>
   <p class="mono pane-sub">{{ page.extra.agent0 }} vs {{ page.extra.agent1 }} · seed {{ page.extra.seed }} · match-to-100, both hands face up.</p>
+  <p class="mono pane-sub" style="margin-top: 8px">Never played? The <a href="{{ get_url(path='/rules/', trailing_slash=true) }}{% if page.extra.rules_anchor %}#{{ page.extra.rules_anchor }}{% endif %}">rules</a> explain what closing scores and why. Step with <span class="key">n</span>/<span class="key">p</span>, jump with <span class="key">g</span>.</p>
 </div>
 {{ page.content | safe }}
 {% </pane> %}

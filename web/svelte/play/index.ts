@@ -6,4 +6,5 @@ if (!target) {
   throw new Error("missing #play-island mount point");
 }
 const wasmBase = target.dataset.wasmBase ?? "/wasm/";
-mount(App, { target, props: { wasmBase } });
+const rulesUrl = target.dataset.rulesUrl ?? "/rules/";
+mount(App, { target, props: { wasmBase, rulesUrl } });
