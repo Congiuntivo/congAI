@@ -10,7 +10,7 @@ milestone = "m6"
 +++
 
 {{ <tactic_header
-    label="2:tactics — clean-split-close"
+    label="3:tactics — clean-split-close"
     title="Clean-split close"
     date="2026-11-28"
     status="validated"
