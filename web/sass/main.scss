@@ -521,3 +521,72 @@ code.mono {
   background: var(--cg-mantle);
   border-radius: 4px;
 }
+
+// Rules page: red-suit inline glyphs, reference tables, SVG card figures.
+.suit-red {
+  color: var(--cg-red);
+}
+
+.rules-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+  margin: 12px 0 4px;
+
+  th {
+    font-family: var(--cg-font-mono);
+    font-size: 12px;
+    color: var(--cg-sub);
+  }
+
+  th,
+  td {
+    border: 1px solid var(--cg-ov);
+    padding: 6px 10px;
+    text-align: left;
+    vertical-align: top;
+    color: var(--cg-text);
+  }
+}
+
+.rules-cards-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 24px;
+  margin: 16px 0 4px;
+}
+
+.rules-figure {
+  margin: 0;
+  text-align: center;
+}
+
+.rules-card {
+  fill: var(--cg-mantle);
+  stroke: var(--cg-ov);
+}
+
+.rules-card-back {
+  fill: var(--cg-mantle);
+}
+
+.rules-card-slash {
+  stroke: var(--cg-blue);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+
+.rules-rank {
+  font-family: var(--cg-font-mono);
+  font-size: 13px;
+  fill: var(--cg-text);
+}
+
+.rules-suit {
+  font-size: 24px;
+  fill: var(--cg-text);
+
+  &.rules-suit-red {
+    fill: var(--cg-red);
+  }
+}

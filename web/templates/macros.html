@@ -3,8 +3,8 @@
    `{% component %}` syntax, invoked JSX-style from other templates
    with no import step needed. #}
 
-{% component pane(label, accent=false, span="") %}
-<section class="pane{% if accent %} accent{% endif %}{% if span %} {{ span }}{% endif %}">
+{% component pane(label, accent=false, span="", anchor="") %}
+<section {% if anchor %}id="{{ anchor }}" {% endif %}class="pane{% if accent %} accent{% endif %}{% if span %} {{ span }}{% endif %}">
   <h2 class="pane-label">{{ label }}</h2>
   {{ body }}
 </section>
